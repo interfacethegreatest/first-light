@@ -4,9 +4,11 @@ Turn research findings into web applications, with a traceable path from evidenc
 
 **[Open the interactive preview](https://interfacethegreatest.github.io/first-light/preview/)** · [Live application](https://interfacethegreatest.github.io/first-light/)
 
-[Phone screenshot](docs/previews/current-mobile.png) · [Source cards on a phone](docs/previews/current-sources.png) · [Desktop screenshot](docs/previews/current-desktop.png)
+[Phone screenshot](docs/previews/current-mobile.png) · [Backend demo](docs/previews/current-backend.png) · [Source cards on a phone](docs/previews/current-sources.png) · [Desktop screenshot](docs/previews/current-desktop.png)
 
-The preview shows the frontend from [`c5ebb58`](https://github.com/interfacethegreatest/first-light/commit/c5ebb58bf526429b6e8dc0acf16555e1192ea4d9). Tap **Collect sources**, then **Add source** to see the updated Sun models. Tap **View live site** to return to the published app. The preview uses separate browser records and has no account or database connection.
+The preview shows the frontend from [`c5ebb58`](https://github.com/interfacethegreatest/first-light/commit/c5ebb58bf526429b6e8dc0acf16555e1192ea4d9). [Jump to the two buttons](https://interfacethegreatest.github.io/first-light/preview/#workspace). **Test backend** shows the response the Node API returned for three fictional names in a disposable MongoDB during the build. **Refresh account** reloads a signed-out sample session. GitHub Pages only serves these saved responses. Your live database stays separate.
+
+Tap **Collect sources**, then **Add source** to see the updated Sun models. Tap **View live site** to return to the published app.
 
 **Glass and HTML scene example:** <https://interfacethegreatest.github.io/first-light/examples/glass-panel-3d/>
 

@@ -10,9 +10,13 @@ GitHub Pages is enabled with GitHub Actions as its source. The [initial deployme
 
 Open the [interactive preview](https://interfacethegreatest.github.io/first-light/preview/) in Safari or Chrome. The short commit ID in the top bar identifies the displayed version. Share that ID with any feedback. **View live site** returns to the main app.
 
-The manual Pages workflow publishes one artifact with two directories. The root contains the normal `main` build. The `preview/` subdirectory contains a static frontend built from a pinned commit in this same repository. The API is disabled and the preview uses `first-light-preview.workspace.v1`. Both paths share a browser origin, so use test data only.
+The manual Pages workflow publishes one artifact with two directories. The root contains the normal `main` build. The `preview/` subdirectory contains a static frontend built from a pinned commit in this same repository. The preview uses `first-light-preview.workspace.v1`. Both paths share a browser origin, so use test data only.
 
-To refresh the preview, update the second checkout's `ref` in [pages.yml](../.github/workflows/pages.yml) to a reviewed full commit SHA, refresh the screenshots and revision in the README, then run [Publish GitHub Pages](https://github.com/interfacethegreatest/first-light/actions/workflows/pages.yml) from `main`. This also republishes the current main build. Check for unreleased changes on main before running it. Publishing the preview does not merge the previewed branch.
+[Jump to the workspace controls](https://interfacethegreatest.github.io/first-light/preview/#workspace). The Pages workflow applies [a small patch](../scripts/pages-preview.patch) only to its temporary checkout. It turns on the frontend controls and redirects the two read requests to static JSON under `preview/demo/`.
+
+The [snapshot script](../scripts/snapshot-pages-api.mjs) runs the pinned branch's Node API against a disposable MongoDB in GitHub Actions. It captures an anonymous session and a query for three fictional names, verifying the exact responses before saving them. No Vercel credentials, live database, user account or server code are published. **Test backend** loads the saved result only when tapped. **Refresh account** reloads the signed-out session. Neither button tests the current health of a live service.
+
+To refresh the preview, update the second checkout's `ref` in [pages.yml](../.github/workflows/pages.yml) to a reviewed full commit SHA, check the patch still applies, refresh the screenshots and revision in the README, then run [Publish GitHub Pages](https://github.com/interfacethegreatest/first-light/actions/workflows/pages.yml) from `main`. This also republishes the current main build. Check for unreleased changes on main before running it. Publishing the preview does not merge the previewed branch.
 
 ## One-time GitHub setup
 

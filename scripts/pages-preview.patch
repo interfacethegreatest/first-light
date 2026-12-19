@@ -1,0 +1,41 @@
+diff --git a/src/App.tsx b/src/App.tsx
+index 4aa7e6a..416e1c1 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -67,3 +67,3 @@ function WorkspacePage({ access }: { access: AccountWorkspace }) {
+     const target = window.location.hash
+-    if (target !== '#glass-workspace' && target !== '#glass-objects') return
++    if (target !== '#workspace' && target !== '#glass-workspace' && target !== '#glass-objects') return
+     const frame = window.requestAnimationFrame(() => {
+diff --git a/src/client/research-api.ts b/src/client/research-api.ts
+index dfbf7b7..6751955 100644
+--- a/src/client/research-api.ts
++++ b/src/client/research-api.ts
+@@ -49,3 +49,3 @@ function isRecord(value: unknown): value is Record<string, unknown> {
+ export async function getBrowserSession(signal?: AbortSignal): Promise<BrowserSession> {
+-  const value = await request('/api/auth/session', { signal })
++  const value = await request(import.meta.env.BASE_URL + 'demo/session.json', { signal })
+   if (isRecord(value) && value.authenticated === false && value.user === null) return { authenticated: false, user: null }
+diff --git a/src/components/account/AccountResearchControls.tsx b/src/components/account/AccountResearchControls.tsx
+index 4664c74..9be8531 100644
+--- a/src/components/account/AccountResearchControls.tsx
++++ b/src/components/account/AccountResearchControls.tsx
+@@ -21,3 +21,3 @@ export default function AccountResearchControls({ account }: { account: AccountW
+           : account.phase === 'signed-out' ? 'Signed out. Refresh account to continue with the browser workspace.'
+-          : account.phase === 'anonymous' ? 'Browser workspace. A sign-in provider has not been connected yet.'
++          : account.phase === 'anonymous' ? 'Preview only. Refresh reloads the signed-out sample session. Your work stays in this browser.'
+             : 'Account research is locked. Your original browser data has been kept.'}</p>
+diff --git a/src/components/backend/BackendDemo.tsx b/src/components/backend/BackendDemo.tsx
+index 77471f1..b1efb29 100644
+--- a/src/components/backend/BackendDemo.tsx
++++ b/src/components/backend/BackendDemo.tsx
+@@ -31,3 +31,3 @@ export default function BackendDemo() {
+     try {
+-      const response = await fetch('/api/demo', {
++      const response = await fetch(import.meta.env.BASE_URL + 'demo/users.json', {
+         signal: controller.signal, credentials: 'same-origin', cache: 'no-store',
+@@ -60,3 +60,3 @@ export default function BackendDemo() {
+         onClick={() => void testBackend()}>{busy ? 'Testing backend…' : 'Test backend'}</button>
+-      <p>Read up to three sample names from MongoDB: sample_mflix.users. No records are changed.</p>
++      <p>Preview only. Show the API response saved at build time from a test MongoDB with three fictional names.</p>
+       <div role="status" aria-live="polite">

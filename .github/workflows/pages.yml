@@ -12,7 +12,19 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # MongoDB 8.0.34 rejects Linux kernels >=6.19 (SERVER-121912).
+    # Keep its tested image on the Ubuntu 22.04 runner's supported kernel.
+    runs-on: ubuntu-22.04
+    services:
+      mongodb:
+        image: mongo@sha256:b9924c330a8bbc5800fe9c69f04a84e221eca7b28fd049a0354147d9908fa142
+        ports:
+          - '27017'
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     permissions:
       contents: read
       pages: read
@@ -37,15 +49,24 @@ jobs:
           path: preview-source
           persist-credentials: false
       - name: Label the preview and separate its browser records
-        run: node scripts/prepare-pages-preview.mjs
-      - name: Build the static preview without account or database access
+        run: |
+          node scripts/prepare-pages-preview.mjs
+          git -C preview-source apply ../scripts/pages-preview.patch
+      - name: Build the preview with the backend controls enabled
         working-directory: preview-source
         run: |
           npm ci
           npm run build
         env:
-          VITE_API_ENABLED: 'false'
+          VITE_API_ENABLED: 'true'
           VITE_BASE_PATH: /${{ github.event.repository.name }}/preview/
+      - name: Capture the API responses using disposable test data
+        working-directory: preview-source
+        run: |
+          npm run server:build
+          node ../scripts/snapshot-pages-api.mjs
+        env:
+          PREVIEW_MONGO_PORT: ${{ job.services.mongodb.ports[27017] }}
       - name: Include the preview alongside the live application
         run: |
           test ! -e dist/preview
