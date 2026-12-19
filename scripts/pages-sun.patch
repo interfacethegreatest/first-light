@@ -337,3 +337,12 @@ index 12ac29c..7887a69 100644
 -    expect(SUN_MODEL_URL).toBe(`${base}media/sun/sun-display.glb`)
 +    expect(SUN_MODEL_URL).toBe(`${base}media/sun/sun-badge.glb`)
      expect(harness.load).toHaveBeenCalledWith(SUN_MODEL_URL, false, false)
+diff --git a/vite.config.ts b/vite.config.ts
+index 664c580..3bc64a6 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -55,3 +55,3 @@ export default defineConfig({
+     globals: true,
+-    setupFiles: ['./tests/setup.ts'],
++    setupFiles: [fileURLToPath(new URL('./tests/setup.ts', import.meta.url))],
+     restoreMocks: true,
