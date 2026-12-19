@@ -6,6 +6,14 @@
 
 GitHub Pages is enabled with GitHub Actions as its source. The [initial deployment workflow](https://github.com/interfacethegreatest/first-light/actions/runs/42617690422) passed the checks, build, and deployment. Publication was explicitly requested by the user. The setup instructions below also apply when moving to another repository.
 
+## Review from a phone
+
+Open the [interactive preview](https://interfacethegreatest.github.io/first-light/preview/) in Safari or Chrome. The short commit ID in the top bar identifies the displayed version. Share that ID with any feedback. **View live site** returns to the main app.
+
+The manual Pages workflow publishes one artifact with two directories. The root contains the normal `main` build. The `preview/` subdirectory contains a static frontend built from a pinned commit in this same repository. The API is disabled and the preview uses `first-light-preview.workspace.v1`. Both paths share a browser origin, so use test data only.
+
+To refresh the preview, update the second checkout's `ref` in [pages.yml](../.github/workflows/pages.yml) to a reviewed full commit SHA, refresh the screenshots and revision in the README, then run [Publish GitHub Pages](https://github.com/interfacethegreatest/first-light/actions/workflows/pages.yml) from `main`. This also republishes the current main build. Check for unreleased changes on main before running it. Publishing the preview does not merge the previewed branch.
+
 ## One-time GitHub setup
 
 1. Create an empty public repository named `first-light` in the intended account. Do not initialize it with another README or commit.

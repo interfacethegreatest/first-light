@@ -2,7 +2,11 @@
 
 Turn research findings into web applications, with a traceable path from evidence to implementation.
 
-**Live application:** <https://interfacethegreatest.github.io/first-light/>
+**[Open the interactive preview](https://interfacethegreatest.github.io/first-light/preview/)** · [Live application](https://interfacethegreatest.github.io/first-light/)
+
+[Phone screenshot](docs/previews/current-mobile.png) · [Source cards on a phone](docs/previews/current-sources.png) · [Desktop screenshot](docs/previews/current-desktop.png)
+
+The preview shows the frontend from [`c5ebb58`](https://github.com/interfacethegreatest/first-light/commit/c5ebb58bf526429b6e8dc0acf16555e1192ea4d9). Tap **Collect sources**, then **Add source** to see the updated Sun models. Tap **View live site** to return to the published app. The preview uses separate browser records and has no account or database connection.
 
 **Glass and HTML scene example:** <https://interfacethegreatest.github.io/first-light/examples/glass-panel-3d/>
 
@@ -64,13 +68,13 @@ The [initial verification record](docs/verification.md) lists the checks perform
 
 First Light uses the Three.js background from Calendar4, retaining its 7,500 stars, slow rotation, bloom, and black backdrop. The interface uses dark translucent surfaces to keep the background visible and the research forms readable. Reduced-motion preferences show a static scene; unavailable WebGL or a failed renderer download leaves a black background and a usable workspace.
 
-See [the source and verification notes](docs/calendar-stars-provenance.md) and the [desktop](docs/previews/calendar-stars-desktop.png) and [mobile](docs/previews/calendar-stars-mobile.png) previews. This update was published with the user's approval through [the successful Pages workflow](https://github.com/interfacethegreatest/first-light/actions/runs/42620982549).
+See [the source and verification notes](docs/calendar-stars-provenance.md) and the [desktop](docs/previews/calendar-stars-desktop.png) and [mobile](docs/previews/calendar-stars-mobile.png) previews from the original star background release. This update was published with the user's approval through [the successful Pages workflow](https://github.com/interfacethegreatest/first-light/actions/runs/42620982549).
 
 ## Calendar interface animations
 
 First Light also reuses Calendar4's spring panel entrances, gentle pointer tilt, rolling button labels, and slow border-color cycle. Focused fields remain steady, touch disables tilt, and reduced motion suppresses the new animation while preserving form values and focus.
 
-Watch the [animation preview](docs/previews/calendar-motion-demo.mp4) and see [the source mapping and verification record](docs/calendar-motion-provenance.md). This update was published with the user's approval through [Pages workflow 42628705528](https://github.com/interfacethegreatest/first-light/actions/runs/42628705528).
+Watch the [original animation preview](docs/previews/calendar-motion-demo.mp4) and see [the source mapping and verification record](docs/calendar-motion-provenance.md). This update was published with the user's approval through [Pages workflow 42628705528](https://github.com/interfacethegreatest/first-light/actions/runs/42628705528).
 
 ## Three.js typography and reusable glass
 

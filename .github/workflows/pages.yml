@@ -18,6 +18,8 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -27,6 +29,27 @@ jobs:
         run: npm run check
         env:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
+      # Pages replaces the entire site on each deploy. Build the reviewed
+      # frontend in a second checkout and keep the main app at its usual URL.
+      - uses: actions/checkout@v4
+        with:
+          ref: c5ebb58bf526429b6e8dc0acf16555e1192ea4d9
+          path: preview-source
+          persist-credentials: false
+      - name: Label the preview and separate its browser records
+        run: node scripts/prepare-pages-preview.mjs
+      - name: Build the static preview without account or database access
+        working-directory: preview-source
+        run: |
+          npm ci
+          npm run build
+        env:
+          VITE_API_ENABLED: 'false'
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/preview/
+      - name: Include the preview alongside the live application
+        run: |
+          test ! -e dist/preview
+          mv preview-source/dist dist/preview
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
