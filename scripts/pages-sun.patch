@@ -1,0 +1,339 @@
+diff --git a/src/components/cards/newUserCard/NewUserCard.tsx b/src/components/cards/newUserCard/NewUserCard.tsx
+index 0ba5f65..e21dc89 100644
+--- a/src/components/cards/newUserCard/NewUserCard.tsx
++++ b/src/components/cards/newUserCard/NewUserCard.tsx
+@@ -1,2 +1,2 @@
+-import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
++import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+ import type { Variants } from 'framer-motion'
+@@ -8,6 +8,5 @@ import PaneBackground, { paneBackgroundClassName } from '../../panes/PaneBackgro
+ import CardTiles from './CardTiles'
++import SunScene from '../../react three fibre/sunScene/SunScene'
+ import styles from './newUser.module.css'
+
+-const SunScene = lazy(() => import('../../react three fibre/sunScene/SunScene'))
+-
+ class SunBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+@@ -149,3 +148,3 @@ export default function NewUserCard({
+               <SunBoundary>
+-                {contentPainted && sunInView && pageVisible && <Suspense fallback={null}><SunScene /></Suspense>}
++                {contentPainted && sunInView && pageVisible && <SunScene />}
+               </SunBoundary>
+diff --git a/src/components/misc/SunMark/SourceSunPool.tsx b/src/components/misc/SunMark/SourceSunPool.tsx
+new file mode 100644
+index 0000000..81f9d95
+--- /dev/null
++++ b/src/components/misc/SunMark/SourceSunPool.tsx
+@@ -0,0 +1,88 @@
++import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
++import { createPortal } from 'react-dom'
++import SunMark from './SunMark'
++
++type Attach = (target: HTMLDivElement) => () => void
++type Slot = { id: number; target: HTMLDivElement | null }
++const AttachSun = createContext<Attach | null>(null)
++const MAX_IDLE = 2
++const RETIRE_MS = 10_000
++
++// Move a stable portal host instead of rebuilding a Fiber root, shaders and
++// texture for every card. Detached hosts switch to demand rendering.
++function Renderer({ slot, retire }: { slot: Slot; retire: (id: number) => void }) {
++  const [host] = useState(() => {
++    const element = document.createElement('div')
++    element.style.cssText = 'position:absolute;inset:0'
++    return element
++  })
++  const { target, id } = slot
++
++  useLayoutEffect(() => {
++    if (!target) return
++    target.appendChild(host)
++    return () => host.remove()
++  }, [host, target])
++
++  useEffect(() => {
++    if (target) return
++    if (host.querySelector('[data-sun-state="unavailable"]')) {
++      retire(id)
++      return
++    }
++    const timer = window.setTimeout(() => retire(id), RETIRE_MS)
++    return () => window.clearTimeout(timer)
++  }, [host, id, target, retire])
++
++  return createPortal(<SunMark sourceActive={target !== null} />, host)
++}
++
++export function SourceSunPool({ children }: { children: ReactNode }) {
++  const [slots, setSlots] = useState<Slot[]>([])
++  const nextId = useRef(0)
++  const retire = useCallback((id: number) => {
++    setSlots(current => current.filter(slot => slot.id !== id || slot.target))
++  }, [])
++
++  const attach = useCallback<Attach>(target => {
++    const id = nextId.current++
++    setSlots(current => {
++      const idle = current.find(slot => !slot.target)
++      if (!idle) return [...current, { id, target }]
++      return current.map(slot => slot === idle ? { ...slot, target } : slot)
++    })
++    return () => {
++      const hidden = document.visibilityState === 'hidden'
++      setSlots(current => {
++        const keep = !hidden && current.filter(slot => !slot.target).length < MAX_IDLE
++        if (!keep) return current.filter(slot => slot.target !== target)
++        return current.map(slot => slot.target === target ? { ...slot, target: null } : slot)
++      })
++    }
++  }, [])
++
++  useEffect(() => {
++    const dropIdle = () => {
++      if (document.visibilityState === 'hidden') setSlots(current => current.filter(slot => slot.target))
++    }
++    document.addEventListener('visibilitychange', dropIdle)
++    return () => document.removeEventListener('visibilitychange', dropIdle)
++  }, [])
++
++  return (
++    <AttachSun.Provider value={attach}>
++      {children}
++      {slots.map(slot => <Renderer key={slot.id} slot={slot} retire={retire} />)}
++    </AttachSun.Provider>
++  )
++}
++
++// NewUserCard already observes this exact badge and the document visibility.
++export function SourceSun() {
++  const attach = useContext(AttachSun)
++  const target = useRef<HTMLDivElement>(null)
++  useLayoutEffect(() => {
++    if (attach && target.current) return attach(target.current)
++  }, [attach])
++  return attach ? <div ref={target} style={{ position: 'absolute', inset: 0 }} /> : <SunMark />
++}
+diff --git a/src/components/misc/SunMark/SunMark.tsx b/src/components/misc/SunMark/SunMark.tsx
+index 52cad9c..c907843 100644
+--- a/src/components/misc/SunMark/SunMark.tsx
++++ b/src/components/misc/SunMark/SunMark.tsx
+@@ -8,3 +8,10 @@ import styles from './SunMark.module.css'
+
+-const SunMarkCanvas = lazy(() => import('./SunMarkCanvas'))
++const loadCanvas = () => import('./SunMarkCanvas')
++const LazyCanvas = lazy(loadCanvas)
++let prepared: typeof import('./SunMarkCanvas')['default'] | undefined
++
++// If the module resolved during the card reveal, skip another Suspense cycle.
++export async function prepareSun() {
++  prepared = (await loadCanvas()).default
++}
+
+@@ -18,2 +25,4 @@ export interface SunMarkProps {
+   className?: string
++  /** Source cards already supply a visibility gate. False parks a warm renderer. */
++  sourceActive?: boolean
+ }
+@@ -27,3 +36,3 @@ class SunBoundary extends Component<{ children: ReactNode; onUnavailable: () =>
+
+-function SunMark({ size, animate = true, rotationAxis = 'y', rotationSpeed = -0.45, className }: SunMarkProps) {
++function SunMark({ size, animate = true, rotationAxis = 'y', rotationSpeed = -0.45, className, sourceActive }: SunMarkProps) {
+   const contentPainted = useContentPaintReady()
+@@ -34,4 +43,4 @@ function SunMark({ size, animate = true, rotationAxis = 'y', rotationSpeed = -0.
+   const { coarsePointer } = useCalendarMotionPreferences()
+-  const [hasWebGL, setHasWebGL] = useState<boolean | null>(null)
+-  const [requested, setRequested] = useState(false)
++  const [SunMarkCanvas] = useState(() => prepared ?? LazyCanvas)
++  const hasWebGL = typeof WebGL2RenderingContext !== 'undefined' || typeof WebGLRenderingContext !== 'undefined'
+   const [ready, setReady] = useState(false)
+@@ -41,11 +50,8 @@ function SunMark({ size, animate = true, rotationAxis = 'y', rotationSpeed = -0.
+     live.current = true
+-    setHasWebGL(typeof WebGL2RenderingContext !== 'undefined' || typeof WebGLRenderingContext !== 'undefined')
+     return () => { live.current = false }
+   }, [])
++  const pooled = sourceActive !== undefined
+   useEffect(() => {
+-    if (contentPainted && inViewport && pageVisible && hasWebGL) setRequested(true)
+-  }, [contentPainted, inViewport, pageVisible, hasWebGL])
+-  useEffect(() => {
+-    if (!inViewport || !pageVisible) setReady(false)
+-  }, [inViewport, pageVisible])
++    if ((!pooled && !inViewport) || !pageVisible) setReady(false)
++  }, [inViewport, pageVisible, pooled])
+
+@@ -61,5 +67,6 @@ function SunMark({ size, animate = true, rotationAxis = 'y', rotationSpeed = -0.
+
+-  const canRender = requested && hasWebGL === true && inViewport && pageVisible && !unavailable
+-  const rotating = canRender && ready && animate && Number.isFinite(rotationSpeed) && rotationSpeed !== 0 && !reducedMotion
+-  const interactive = canRender && !coarsePointer
++  const canRender = contentPainted && hasWebGL && (pooled || inViewport) && pageVisible && !unavailable
++  const active = canRender && sourceActive !== false
++  const rotating = active && ready && animate && Number.isFinite(rotationSpeed) && rotationSpeed !== 0 && !reducedMotion
++  const interactive = active && !coarsePointer
+   const state = unavailable || hasWebGL === false
+@@ -68,3 +75,3 @@ function SunMark({ size, animate = true, rotationAxis = 'y', rotationSpeed = -0.
+   return (
+-    <div ref={element} className={`${styles.mark}${className ? ` ${className}` : ''}`}
++    <div ref={pooled ? undefined : element} className={`${styles.mark}${className ? ` ${className}` : ''}`}
+       style={size === undefined ? undefined : { '--sun-mark-size': `${size}px` } as CSSProperties}
+diff --git a/src/components/misc/SunMark/SunModel.tsx b/src/components/misc/SunMark/SunModel.tsx
+index fc6a8ef..fb48be4 100644
+--- a/src/components/misc/SunMark/SunModel.tsx
++++ b/src/components/misc/SunMark/SunModel.tsx
+@@ -6,4 +6,4 @@ import { useObjectRotation, type RotationAxis } from '../../glass-objects/useObj
+
+-// Same source mesh/material, with a 2K display map; the original 4K sun.glb is retained.
+-export const SUN_MODEL_URL = `${import.meta.env.BASE_URL}media/sun/sun-display.glb`
++// Same source mesh/material, with a 512px badge map; the original 4K sun.glb is retained.
++export const SUN_MODEL_URL = `${import.meta.env.BASE_URL}media/sun/sun-badge.glb`
+ export type SunRotationAxis = RotationAxis
+@@ -52,3 +52,3 @@ export default function SunModel({
+
+-// Imported only by the visible scene's lazy renderer. No decoder/CDN is needed.
++// Loaded when a source is requested. No decoder/CDN is needed.
+ useGLTF.preload(SUN_MODEL_URL, false, false)
+diff --git a/src/components/react three fibre/sunScene/SunScene.tsx b/src/components/react three fibre/sunScene/SunScene.tsx
+index 72128cc..69cebe7 100644
+--- a/src/components/react three fibre/sunScene/SunScene.tsx
++++ b/src/components/react three fibre/sunScene/SunScene.tsx
+@@ -1,2 +1 @@
+-// Existing source-card mounts keep their placement and surrounding native content.
+-export { default } from '../../misc/SunMark/SunMark'
++export { SourceSun as default } from '../../misc/SunMark/SourceSunPool'
+diff --git a/src/components/sources/SourceSections.tsx b/src/components/sources/SourceSections.tsx
+index 79cdee4..46dce15 100644
+--- a/src/components/sources/SourceSections.tsx
++++ b/src/components/sources/SourceSections.tsx
+@@ -5,2 +5,3 @@ import type { SourceSectionInstance } from './SourceSection'
+ import { sourceSectionTemplate } from './sourceSectionTemplate'
++import { SourceSunPool } from '../misc/SunMark/SourceSunPool'
+ import AnimatedHeight, { type HeightSettlement } from './AnimatedHeight'
+@@ -31,3 +32,7 @@ const panelVariants: Variants = {
+
+-export default function SourceSections({
++export default function SourceSections(props: SourceSectionsProps) {
++  return <SourceSunPool><SectionList {...props} /></SourceSunPool>
++}
++
++function SectionList({
+   sections,
+diff --git a/src/components/sources/useSourceSections.ts b/src/components/sources/useSourceSections.ts
+index 400a302..41197c5 100644
+--- a/src/components/sources/useSourceSections.ts
++++ b/src/components/sources/useSourceSections.ts
+@@ -1,2 +1,4 @@
+ import { useState } from 'react'
++import { prepareSun } from '../misc/SunMark/SunMark'
++import { useContentPaintReady } from '../performance/useContentPaintReady'
+ import type { SourceSectionInstance } from './SourceSection'
+@@ -5,2 +7,3 @@ import { sourceSectionTemplate } from './sourceSectionTemplate'
+ export default function useSourceSections() {
++  const painted = useContentPaintReady()
+   const [sourceSections, setSourceSections] = useState<SourceSectionInstance[]>([])
+@@ -8,2 +11,8 @@ export default function useSourceSections() {
+   function introduceSourceSection() {
++    // Overlap the first requested Sun download with the native card reveal.
++    // The visible mark still owns renderer creation and error handling.
++    if (!sourceSections.length && painted && document.visibilityState !== 'hidden'
++      && typeof WebGL2RenderingContext !== 'undefined') {
++      void prepareSun().catch(() => {})
++    }
+     // Allocate each complete trio once, outside React's replayable updater.
+diff --git a/tests/scene-motion.test.tsx b/tests/scene-motion.test.tsx
+index a64bdd7..4df7bd1 100644
+--- a/tests/scene-motion.test.tsx
++++ b/tests/scene-motion.test.tsx
+@@ -151,3 +151,3 @@ describe('canonical Sun asset URL', () => {
+
+-    const expected = `${base}media/sun/sun-display.glb`
++    const expected = `${base}media/sun/sun-badge.glb`
+     expect(harness.load).toHaveBeenCalledOnce()
+diff --git a/tests/source-sun-pool.test.tsx b/tests/source-sun-pool.test.tsx
+new file mode 100644
+index 0000000..26228a9
+--- /dev/null
++++ b/tests/source-sun-pool.test.tsx
+@@ -0,0 +1,74 @@
++import { StrictMode, useEffect } from 'react'
++import { act, render, screen } from '@testing-library/react'
++import { afterEach, beforeEach, expect, it, vi } from 'vitest'
++import { SourceSunPool, SourceSun } from '../src/components/misc/SunMark/SourceSunPool'
++import { prepareSun } from '../src/components/misc/SunMark/SunMark'
++import type { SunMarkCanvasProps } from '../src/components/misc/SunMark/SunMarkCanvas'
++
++const live = new Set<HTMLCanvasElement>()
++vi.mock('../src/components/misc/SunMark/SunMarkCanvas', () => ({
++  default: function TestCanvas({ animate, onReady }: SunMarkCanvasProps) {
++    useEffect(() => { onReady?.() }, [onReady])
++    return <canvas data-testid="sun" data-spinning={animate} ref={canvas => {
++      if (!canvas) return
++      live.add(canvas)
++      return () => { live.delete(canvas) }
++    }} />
++  },
++}))
++
++function scene(...ids: number[]) {
++  return <StrictMode><SourceSunPool>
++    {ids.map(id => <div key={id} data-testid={String(id)}><SourceSun /></div>)}
++  </SourceSunPool></StrictMode>
++}
++
++beforeEach(async () => {
++  vi.stubGlobal('WebGL2RenderingContext', class {})
++  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
++  await prepareSun()
++  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
++})
++afterEach(() => {
++  vi.useRealTimers()
++  vi.unstubAllGlobals()
++})
++
++it('moves the actual warm canvas, keeping visible neighbors and retiring idle renderers', () => {
++  const view = render(scene(1, 2))
++  const [first, second] = screen.getAllByTestId('sun')
++  expect(first).toHaveAttribute('data-spinning', 'true')
++  view.rerender(scene(2))
++  expect(first).not.toBeInTheDocument()
++  expect(first).toHaveAttribute('data-spinning', 'false')
++  view.rerender(scene(2, 3))
++  expect(screen.getByTestId('2')).toContainElement(second)
++  expect(screen.getByTestId('3')).toContainElement(first)
++  expect(first).toHaveAttribute('data-spinning', 'true')
++  act(() => vi.advanceTimersByTime(11_000))
++  expect(live.size).toBe(2)
++  view.rerender(scene(2, 3, 4))
++  view.rerender(scene())
++  expect(live.size).toBe(2)
++  act(() => vi.advanceTimersByTime(11_000))
++  expect(live.size).toBe(0)
++  view.rerender(scene(5))
++  expect(screen.getByTestId('sun')).not.toBe(first)
++  view.unmount()
++  expect(live.size).toBe(0)
++})
++
++it('drops parked renderers when the tab hides and honors reduced motion on reuse', () => {
++  vi.stubGlobal('matchMedia', (q: string) => ({
++    matches: q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {},
++  }))
++  const view = render(scene(1))
++  const sun = screen.getByTestId('sun')
++  view.rerender(scene(2))
++  expect(screen.getByTestId('sun')).toBe(sun)
++  expect(sun).toHaveAttribute('data-spinning', 'false')
++  view.rerender(scene())
++  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
++  act(() => { document.dispatchEvent(new Event('visibilitychange')) })
++  expect(live.size).toBe(0)
++})
+diff --git a/tests/sun-model.test.tsx b/tests/sun-model.test.tsx
+index 12ac29c..7887a69 100644
+--- a/tests/sun-model.test.tsx
++++ b/tests/sun-model.test.tsx
+@@ -127,3 +127,3 @@ describe('self-contained Sun URL', () => {
+     renderHook(() => Model({ animate: false }))
+-    expect(SUN_MODEL_URL).toBe(`${base}media/sun/sun-display.glb`)
++    expect(SUN_MODEL_URL).toBe(`${base}media/sun/sun-badge.glb`)
+     expect(harness.load).toHaveBeenCalledWith(SUN_MODEL_URL, false, false)

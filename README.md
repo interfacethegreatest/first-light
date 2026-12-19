@@ -8,7 +8,7 @@ Turn research findings into web applications, with a traceable path from evidenc
 
 The preview shows the frontend from [`c5ebb58`](https://github.com/interfacethegreatest/first-light/commit/c5ebb58bf526429b6e8dc0acf16555e1192ea4d9). [Jump to the two buttons](https://interfacethegreatest.github.io/first-light/preview/#workspace). **Test backend** shows the response the Node API returned for three fictional names in a disposable MongoDB during the build. **Refresh account** reloads a signed-out sample session. GitHub Pages only serves these saved responses. Your live database stays separate.
 
-[Open the Research library](https://interfacethegreatest.github.io/first-light/preview/#research-library) and tap **Add source** to see the transparent cards with the same amber border as the backend demo. Tap **View live site** to return to the published app.
+[Open the Research library](https://interfacethegreatest.github.io/first-light/preview/#research-library) and tap **Add source** to see the transparent cards with the same amber border as the backend demo. The [Sun badges](docs/preview-suns.md) now start loading on tap and reuse their 3D renderers as you scroll. Tap **View live site** to return to the published app.
 
 **Glass and HTML scene example:** <https://interfacethegreatest.github.io/first-light/examples/glass-panel-3d/>
 

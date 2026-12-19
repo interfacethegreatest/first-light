@@ -52,10 +52,13 @@ jobs:
         run: |
           node scripts/prepare-pages-preview.mjs
           git -C preview-source apply ../scripts/pages-preview.patch
+          git -C preview-source apply ../scripts/pages-sun.patch
+          cp scripts/sun-badge.glb preview-source/public/media/sun/
       - name: Build the preview with the backend controls enabled
         working-directory: preview-source
         run: |
           npm ci
+          npm test -- tests/sun- tests/source-sun-pool tests/new-user-card tests/scene-motion
           npm run build
         env:
           VITE_API_ENABLED: 'true'
