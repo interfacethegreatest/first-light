@@ -1,11 +1,11 @@
 diff --git a/src/App.tsx b/src/App.tsx
-index 4aa7e6a..416e1c1 100644
+index 4aa7e6a..a737a45 100644
 --- a/src/App.tsx
 +++ b/src/App.tsx
 @@ -67,3 +67,3 @@ function WorkspacePage({ access }: { access: AccountWorkspace }) {
      const target = window.location.hash
 -    if (target !== '#glass-workspace' && target !== '#glass-objects') return
-+    if (target !== '#workspace' && target !== '#glass-workspace' && target !== '#glass-objects') return
++    if (target !== '#research-library' && target !== '#workspace' && target !== '#glass-workspace' && target !== '#glass-objects') return
      const frame = window.requestAnimationFrame(() => {
 diff --git a/src/client/research-api.ts b/src/client/research-api.ts
 index dfbf7b7..6751955 100644

@@ -1,0 +1,54 @@
+/* Match the backend notices in the Pages preview. Leave the header, Sun
+   badges, warning colors, and WebGL layers independent of the form theme. */
+.page-shell {
+  --form-edge: rgba(246, 196, 100, .30);
+  --form-divider: rgba(246, 196, 100, .17);
+}
+
+.page-shell :is(
+  .stats-grid, .panel, .workspace-panel-surface, .decision-card, .next-step,
+  .field input, .field textarea, .field select, .status-control select,
+  [data-glass-panel], .glass-workspace-section textarea,
+  .glass-object-card, .glass-object-controls select
+) {
+  background: transparent;
+  border: 1px solid var(--form-edge);
+  border-radius: 5px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.page-shell :is(
+  .stat + .stat, .panel-heading, .library-section, .decisions-section,
+  .source-list > li, .validation-note, .implementation-block,
+  .decision-card-bottom, .glass-object-controls
+) {
+  border-color: var(--form-divider);
+}
+
+/* Keep the selected control distinct, including on touch keyboards. */
+.page-shell :is(input:not([type]), input[type="url"], textarea, select):focus {
+  border-color: #f6c464;
+}
+
+.page-shell select option {
+  color: var(--ink);
+  background-color: #161615;
+}
+
+#research-library {
+  scroll-margin-top: 16px;
+}
+
+/* The original action buttons animate an inline border. Match the static
+   backend controls here while preserving their rolling labels. */
+.page-shell .workspace-grid .button-primary {
+  border: 1px solid rgba(225, 231, 255, .22) !important;
+  background: transparent;
+  color: var(--ink);
+}
+
+.page-shell .workspace-grid .button-primary:enabled:is(:hover, :focus-visible) {
+  background: rgba(255, 255, 255, .08);
+}

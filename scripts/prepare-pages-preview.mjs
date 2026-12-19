@@ -1,6 +1,6 @@
 // Only modify the disposable secondary checkout in the Pages workflow.
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const revision = execFileSync('git', ['-C', 'preview-source', 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
@@ -13,6 +13,10 @@ const storage = "export const STORAGE_KEY = 'first-light.workspace.v1'"
 assert.ok(source.includes(storage), 'Review the new storage format before publishing a preview')
 writeFileSync(workspace, source.replace(storage,
   "export const STORAGE_KEY = 'first-light-preview.workspace.v1'"))
+
+// Keep visual experiments in the secondary build, away from both live apps.
+const styles = readFileSync(new URL('./pages-workspace.css', import.meta.url), 'utf8')
+appendFileSync('preview-source/src/App.css', '\n' + styles)
 
 const index = 'preview-source/index.html'
 const html = readFileSync(index, 'utf8')
