@@ -13,6 +13,7 @@ let controller: Awaited<ReturnType<typeof import('./solar-scene')['createSolarSc
 function syncMotion() {
   const paused = userPaused || reduced.matches
   controller?.setPaused(paused)
+  document.body.dataset.motion = controller && !paused && !document.hidden ? 'running' : 'paused'
   button.setAttribute('aria-pressed', String(paused))
   label.textContent = reduced.matches ? 'Reduced motion' : paused ? 'Resume motion' : 'Pause motion'
   symbol.textContent = paused ? '▷' : 'Ⅱ'
@@ -21,9 +22,11 @@ function syncMotion() {
 }
 button.addEventListener('click', () => { userPaused = !userPaused; syncMotion() })
 reduced.addEventListener('change', syncMotion)
+document.addEventListener('visibilitychange', syncMotion)
 
 function showPoster() {
   controller = undefined
+  document.body.dataset.motion = 'paused'
   stage.dataset.state = 'poster'
   sceneStatus.textContent = 'Concept artwork'
   button.hidden = true
@@ -66,6 +69,7 @@ window.addEventListener('pagehide', (event) => {
     unsubscribePaint()
     document.removeEventListener('visibilitychange', start)
     reduced.removeEventListener('change', syncMotion)
+    document.removeEventListener('visibilitychange', syncMotion)
     controller?.dispose()
   }
 })

@@ -122,6 +122,76 @@ function starfieldTexture() {
   return texture
 }
 
+// Each star starts far away and travels radially outward, with perspective-
+// like acceleration and a soft elongated core. The stars are individual
+// scene particles behind the torus and are included in its transmission pass.
+function createFlightStars() {
+  const count = 190
+  const positions = new Float32Array(count * 3)
+  const phases = new Float32Array(count)
+  const brightness = new Float32Array(count)
+  let seed = 2607
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
+  for (let i = 0; i < count; i++) {
+    const theta = random() * Math.PI * 2
+    positions[i * 3] = Math.cos(theta)
+    positions[i * 3 + 1] = Math.sin(theta)
+    positions[i * 3 + 2] = -2.8 - random() * .8
+    phases[i] = random()
+    brightness[i] = .3 + random() * .7
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1))
+  geometry.setAttribute('aBrightness', new THREE.BufferAttribute(brightness, 1))
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uDpr: { value: 1 } },
+    vertexShader: `
+      uniform float uTime;
+      uniform float uDpr;
+      attribute float aPhase;
+      attribute float aBrightness;
+      varying float vAlpha;
+      varying vec2 vDirection;
+      varying float vBrightness;
+      void main() {
+        float phase = fract(aPhase + uTime * (.075 + aBrightness * .035));
+        float radialDistance = .25 + 6.6 * pow(phase, 2.0);
+        vec2 xy = position.xy * radialDistance;
+        vDirection = normalize(vec2(position.x, -position.y));
+        vAlpha = smoothstep(0., .18, phase) * (1. - smoothstep(.87, 1., phase)) * aBrightness;
+        vBrightness = aBrightness;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(xy, position.z, 1.);
+        gl_PointSize = uDpr * (1.5 + 6.0 * phase * phase) * (.65 + aBrightness * .35);
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      varying vec2 vDirection;
+      varying float vBrightness;
+      void main() {
+        vec2 uv = gl_PointCoord * 2. - 1.;
+        float along = dot(uv, vDirection);
+        float across = dot(uv, vec2(-vDirection.y, vDirection.x));
+        float core = exp(-dot(uv, uv)*5.5);
+        float trail = exp(-across*across*23. - (along+.22)*(along+.22)*2.1);
+        float alpha = vAlpha * (core*.76 + trail*.44);
+        vec3 colour = mix(vec3(1.,.58,.25),vec3(1.,.94,.86),vBrightness);
+        gl_FragColor = vec4(colour, alpha);
+      }
+    `,
+    // Keep particles in the opaque render list so the transmission capture
+    // sees them; the custom additive blend and shader alpha make their edges soft.
+    transparent: false,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  })
+  const stars = new THREE.Points(geometry, material)
+  stars.frustumCulled = false
+  return { stars, geometry, material }
+}
+
 export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, initialPaused: boolean, onError: () => void) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
   renderer.setClearColor(0x000000, 0)
@@ -131,6 +201,8 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
   const scene = new THREE.Scene()
   const starfield = starfieldTexture()
   scene.background = starfield
+  const flight = createFlightStars()
+  scene.add(flight.stars)
   const camera = new THREE.OrthographicCamera(-2.7, 2.7, 2.7, -2.7, .1, 30)
   camera.position.set(0, 0, 8)
 
@@ -198,6 +270,7 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     ring.rotation.set(.36 + Math.sin(time * .16) * .12, -.57 + Math.sin(time * .21) * .37, -.39 + time * .065)
     sun.rotation.y = time * .12
     sunMaterial.uniforms.uTime.value = time
+    flight.material.uniforms.uTime.value = time
   }
   function draw() {
     if (!disposed) {
@@ -218,6 +291,7 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     camera.updateProjectionMatrix()
     // Cap the expensive transmission target on phone and high-DPI screens.
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
+    flight.material.uniforms.uDpr.value = renderer.getPixelRatio()
     renderer.setSize(width, height, false)
     draw()
   }
@@ -265,6 +339,8 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     ringGeometry.dispose()
     glass.dispose()
     rim.dispose()
+    flight.geometry.dispose()
+    flight.material.dispose()
     starfield.dispose()
     environment.dispose()
     renderer.dispose()
