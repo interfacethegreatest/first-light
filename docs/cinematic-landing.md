@@ -7,3 +7,9 @@ The solar surface is a procedural WebGL shader; the glass uses full Three.js phy
 Run `npm run dev` and open `/landing/`. For GitHub Pages, build with `VITE_BASE_PATH=/first-light/ npm run build` and open `/first-light/landing/` at the deployed domain. Vercel uses the normal root-base `/landing/` route.
 
 The flying-star effect uses one bounded set of 190 procedural points behind the torus and three compositor-only background layers. Their outward acceleration creates a sense of forward travel; the motion button, reduced-motion preference, and hidden-tab state pause both effects. No new external assets or dependencies are required.
+
+## Combined Vercel deployment
+
+The Vercel build preserves the normal root entry and builds a second static research workspace in `/preview/`. The cinematic call to action enters that route; the preview banner links back to the landing and to the normal site. The nested build checks out the exact source revision used by the December 19 Pages preview, applies the same reviewed UI/Sun/API fixture patches, and packages only the client build. The demo responses are static, fictional fixtures matching the verified Pages samples. No database or session service is contacted. Research stored at GitHub Pages remains on that origin; it is not migrated to Vercel.
+
+GitHub Pages remains independently published using its existing manual workflow. The display and rendering settings of the research preview are unmodified; relocating the page does not promise a higher physical-device frame rate.

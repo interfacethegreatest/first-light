@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A local workspace for turning research findings into web applications.",
+  "description": "A research-to-application workspace with cinematic 3D visuals, interactive glass experiments, and evidence-linked decisions.",
   "engines": {
     "node": "^22.12.0 || >=24.0.0"
   },

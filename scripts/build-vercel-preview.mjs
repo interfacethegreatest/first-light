@@ -1,0 +1,71 @@
+// Build the reviewed, isolated GitHub Pages research preview beside the
+// cinematic landing. No API server or database is started by this build.
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const revision = 'c5ebb58bf526429b6e8dc0acf16555e1192ea4d9'
+const repository = 'https://github.com/interfacethegreatest/first-light.git'
+const work = mkdtempSync(join(tmpdir(), 'first-light-vercel-preview-'))
+const preview = join(work, 'preview-source')
+const destination = resolve(root, 'dist/preview')
+const env = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('VITE_'))),
+  VITE_API_ENABLED: 'true',
+  VITE_BASE_PATH: '/preview/',
+  GIT_TERMINAL_PROMPT: '0',
+}
+function run(command, args, cwd = work, capture = false) {
+  const result = spawnSync(command, args, { cwd, env, encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit' })
+  if (result.error) throw result.error
+  assert.equal(result.status, 0, `${command} ${args.join(' ')} failed`)
+  return result.stdout?.trim()
+}
+
+try {
+  assert.ok(existsSync(resolve(root, 'dist/landing/index.html')), 'Build the cinematic entry first.')
+  assert.ok(!existsSync(destination), 'Do not overwrite an existing preview.')
+  mkdirSync(preview)
+  run('git', ['init', '-q'], preview)
+  run('git', ['fetch', '--quiet', '--depth=1', repository, revision], preview)
+  run('git', ['checkout', '--quiet', '--detach', 'FETCH_HEAD'], preview)
+  assert.equal(run('git', ['rev-parse', 'HEAD'], preview, true), revision)
+  run(process.execPath, [resolve(root, 'scripts/prepare-pages-preview.mjs')])
+  run('git', ['apply', resolve(root, 'scripts/pages-preview.patch')], preview)
+  run('git', ['apply', resolve(root, 'scripts/pages-sun.patch')], preview)
+  cpSync(resolve(root, 'scripts/sun-badge.glb'), join(preview, 'public/media/sun/sun-badge.glb'))
+
+  // Preserve the pinned banner, sample-data label and the live-site link.
+  // Add one way back to the landing without altering existing native fields.
+  const index = join(preview, 'index.html')
+  const html = readFileSync(index, 'utf8')
+  assert.ok(html.includes('View live site</a>'))
+  writeFileSync(index, html.replace('View live site</a>', 'View live site</a><a href="/landing/" style="color:#fff;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center">Cinematic landing</a>'))
+
+  run('npm', ['ci', '--no-audit', '--no-fund'], preview)
+  run('npm', ['run', 'build'], preview)
+
+  // Exact, fictional response shapes already asserted by snapshot-pages-api.mjs
+  // in the Pages workflow; these are static demo fixtures, not live database data.
+  const demo = join(preview, 'dist/demo')
+  mkdirSync(demo, { recursive: true })
+  writeFileSync(join(demo, 'session.json'), JSON.stringify({ authenticated: false, user: null }))
+  writeFileSync(join(demo, 'users.json'), JSON.stringify({
+    message: 'Sample users read from MongoDB.',
+    database: 'sample_mflix',
+    collection: 'users',
+    data: ['Alex Example', 'Sam Sample', 'Taylor Test'].map(name => ({ name })),
+  }))
+  cpSync(join(preview, 'dist'), destination, { recursive: true })
+  // Confirm each independent entry exists before deploy.
+  for (const path of ['index.html', 'landing/index.html', 'preview/index.html', 'preview/demo/session.json', 'preview/demo/users.json']) {
+    assert.ok(existsSync(resolve(root, 'dist', path)), `Missing output: ${path}`)
+  }
+  console.log(`Combined Vercel output: /landing/ and /preview/ (workspace ${revision.slice(0, 7)})`)
+} finally {
+  rmSync(work, { recursive: true, force: true })
+}
