@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#080605" />
+    <meta name="description" content="First Light: a cinematic entrance to the research-to-implementation workspace." />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%first-light.svg" />
+    <title>First Light · A beginning</title>
+    <link rel="stylesheet" href="/src/landing/landing.css" />
+  </head>
+  <body>
+    <main class="entrance">
+      <nav class="nav" aria-label="Landing page">
+        <a class="brand" href="%BASE_URL%" aria-label="First Light workspace"><span class="brand-sun" aria-hidden="true"></span> FIRST LIGHT</a>
+        <span class="edition"><span></span> EXPERIMENT 01</span>
+      </nav>
+      <header class="intro">
+        <p class="eyebrow">From discovery to creation</p>
+        <h1>FIRST <span>LIGHT</span></h1>
+        <div class="flare" aria-hidden="true"></div>
+        <p class="subtitle">Every idea begins with a spark.</p>
+      </header>
+      <figure class="solar-stage" id="solar-stage" data-state="poster">
+        <div class="orbital-guide" aria-hidden="true"></div>
+        <span class="coordinate coord-top" aria-hidden="true">01 / ORIGIN</span>
+        <span class="coordinate coord-bottom" aria-hidden="true">LIGHT · FORM · KNOWLEDGE</span>
+        <img class="solar-poster" src="%BASE_URL%landing-assets/solar-concept.webp" alt="" width="910" height="830" fetchpriority="high" />
+        <canvas id="solar-canvas" aria-hidden="true"></canvas>
+        <figcaption class="screen-reader">An illuminated Sun suspended within a rotating amber glass ring.</figcaption>
+        <button id="motion-toggle" class="motion-toggle" type="button" hidden aria-pressed="false"><span class="motion-symbol" aria-hidden="true">Ⅱ</span><span id="motion-label">Pause motion</span></button>
+        <span id="scene-status" class="scene-status">Concept artwork</span>
+      </figure>
+      <section class="journey" aria-labelledby="journey-title">
+        <h2 id="journey-title" class="screen-reader">From evidence to implementation</h2>
+        <ol class="steps">
+          <li><span class="step-index">01</span><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true"><ellipse cx="16" cy="16" rx="14" ry="6"/><ellipse cx="16" cy="16" rx="14" ry="6" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="6" transform="rotate(-60 16 16)"/><circle cx="16" cy="16" r="1.8" fill="currentColor"/></svg><strong>Evidence</strong><small>Find the signal.</small></li>
+          <li><span class="step-index">02</span><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 22c0-4-6-7-6-13a12 12 0 0 1 24 0c0 6-6 9-6 13z" transform="translate(0 4) scale(1 .85)"/><path d="M11 25h10m-8 4h6M16 3v3M2 16h3m22 0h3"/></svg><strong>Idea</strong><small>Shape possibility.</small></li>
+          <li><span class="step-index">03</span><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" aria-hidden="true"><path d="m16 2 8 5-8 5-8-5zM8 7v9l8 5 8-5V7M16 12v9M8 16l-7 4 8 5 7-4m-15-1v8l8 4 7-4m-7-3v7m15-16 7 4-8 5-7-4m15-1v8l-8 4-7-4m7-3v7"/></svg><strong>Implementation</strong><small>Make it tangible.</small></li>
+        </ol>
+      </section>
+      <div class="actions">
+        <a class="enter" href="%BASE_URL%">Enter the workspace <span aria-hidden="true">↗</span></a>
+        <p>Discover. Connect. Build.</p>
+      </div>
+      <footer class="footer"><span>FIRST LIGHT</span><span>A separate visual experiment · Research into practice</span></footer>
+    </main>
+    <script type="module" src="/src/landing/landing.ts"></script>
+  </body>
+</html>
