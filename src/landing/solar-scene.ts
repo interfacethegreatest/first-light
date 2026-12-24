@@ -88,6 +88,40 @@ function coronaTexture() {
   return new THREE.CanvasTexture(surface)
 }
 
+// A dark starfield participates in the real transmission pass. The CSS
+// background alone cannot be refracted by WebGL.
+function starfieldTexture() {
+  const surface = document.createElement('canvas')
+  surface.width = surface.height = 512
+  const context = surface.getContext('2d')!
+  const background = context.createRadialGradient(256, 256, 14, 256, 256, 330)
+  background.addColorStop(0, '#2d1308')
+  background.addColorStop(.38, '#170b07')
+  background.addColorStop(1, '#080605')
+  context.fillStyle = background
+  context.fillRect(0, 0, 512, 512)
+  let seed = 107
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
+  for (let i = 0; i < 340; i++) {
+    const x = random() * 512, y = random() * 512, intensity = random()
+    context.fillStyle = `rgba(255,226,192,${.12 + intensity * .67})`
+    context.beginPath()
+    context.arc(x, y, .25 + intensity * .75, 0, Math.PI * 2)
+    context.fill()
+  }
+  context.strokeStyle = 'rgba(255,155,87,.25)'
+  context.lineWidth = .9
+  context.beginPath()
+  context.ellipse(256, 256, 223, 112, -.42, 0, Math.PI * 2)
+  context.stroke()
+  const texture = new THREE.CanvasTexture(surface)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.minFilter = THREE.LinearFilter
+  texture.magFilter = THREE.LinearFilter
+  texture.generateMipmaps = false
+  return texture
+}
+
 export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, initialPaused: boolean, onError: () => void) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
   renderer.setClearColor(0x000000, 0)
@@ -95,6 +129,8 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.15
   const scene = new THREE.Scene()
+  const starfield = starfieldTexture()
+  scene.background = starfield
   const camera = new THREE.OrthographicCamera(-2.7, 2.7, 2.7, -2.7, .1, 30)
   camera.position.set(0, 0, 8)
 
@@ -105,10 +141,10 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
   scene.environment = environment.texture
   room.dispose()
   pmrem.dispose()
-  const light = new THREE.PointLight(0xff9b45, 35, 10, 2)
+  const light = new THREE.PointLight(0xff9b45, 30, 10, 2)
   light.position.set(0, 0, .1)
   scene.add(light)
-  const key = new THREE.DirectionalLight(0xffdec1, 2.5)
+  const key = new THREE.DirectionalLight(0xffdec1, 1.15)
   key.position.set(-3, 4, 6)
   scene.add(key)
 
@@ -133,13 +169,13 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
   scene.add(halo)
 
   const ring = new THREE.Group()
-  const ringGeometry = new THREE.TorusGeometry(1.62, .295, 32, 112)
+  const ringGeometry = new THREE.TorusGeometry(1.62, .393, 32, 112)
   const glass = new THREE.MeshPhysicalMaterial({
-    color: 0xffe1c5, metalness: 0, roughness: .055,
-    transmission: 1, thickness: .54, ior: 1.48,
-    attenuationColor: new THREE.Color(0xff9b42), attenuationDistance: 2.2,
-    envMapIntensity: 2.6, clearcoat: .8, clearcoatRoughness: .035,
-    iridescence: .12, iridescenceIOR: 1.42,
+    color: 0xfffcf8, metalness: 0, roughness: .025,
+    transmission: 1, thickness: .48, ior: 1.45,
+    attenuationColor: new THREE.Color(0xffb66a), attenuationDistance: 6,
+    envMapIntensity: .8, clearcoat: .35, clearcoatRoughness: .02,
+    iridescence: .08, iridescenceIOR: 1.42,
   })
   ring.add(new THREE.Mesh(ringGeometry, glass))
   const rim = new THREE.ShaderMaterial({
@@ -229,6 +265,7 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     ringGeometry.dispose()
     glass.dispose()
     rim.dispose()
+    starfield.dispose()
     environment.dispose()
     renderer.dispose()
     if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
