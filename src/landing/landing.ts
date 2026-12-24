@@ -18,7 +18,7 @@ function syncMotion() {
   label.textContent = reduced.matches ? 'Reduced motion' : paused ? 'Resume motion' : 'Pause motion'
   symbol.textContent = paused ? '▷' : 'Ⅱ'
   button.disabled = reduced.matches
-  if (controller) sceneStatus.textContent = paused ? '3D scene · Still' : 'Live 3D scene'
+  if (controller) sceneStatus.textContent = paused ? 'Still · Drag to spin' : 'Drag to spin'
 }
 button.addEventListener('click', () => { userPaused = !userPaused; syncMotion() })
 reduced.addEventListener('change', syncMotion)

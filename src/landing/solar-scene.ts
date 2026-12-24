@@ -249,7 +249,8 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     envMapIntensity: .8, clearcoat: .35, clearcoatRoughness: .02,
     iridescence: .08, iridescenceIOR: 1.42,
   })
-  ring.add(new THREE.Mesh(ringGeometry, glass))
+  const glassMesh = new THREE.Mesh(ringGeometry, glass)
+  ring.add(glassMesh)
   const rim = new THREE.ShaderMaterial({
     vertexShader: edgeVertex, fragmentShader: edgeFragment,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -266,9 +267,93 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
   let frame = 0
   let time = 0
   let last = 0
+  // User rotations are independent of the ambient animation. Compose them
+  // in camera-facing axes so horizontal/vertical drags always feel natural.
+  const ringOffset = new THREE.Quaternion()
+  const sunOffset = new THREE.Quaternion()
+  const turn = new THREE.Quaternion()
+  const axisX = new THREE.Vector3(1, 0, 0)
+  const axisY = new THREE.Vector3(0, 1, 0)
+  const raycaster = new THREE.Raycaster()
+  const pointer = new THREE.Vector2()
+  const pickable = [glassMesh, sun]
+  type Spin = 'ring' | 'sun'
+  let drag: { id: number; target: Spin; x: number; y: number; at: number; vx: number; vy: number } | undefined
+  let coast: { target: Spin; vx: number; vy: number } | undefined
+  let dirty = false
+
+  function rotate(target: Spin, x: number, y: number) {
+    const offset = target === 'ring' ? ringOffset : sunOffset
+    offset.premultiply(turn.setFromAxisAngle(axisY, x))
+    offset.premultiply(turn.setFromAxisAngle(axisX, y)).normalize()
+  }
+  function pick(clientX: number, clientY: number): Spin | undefined {
+    const rect = canvas.getBoundingClientRect()
+    if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return
+    pointer.set((clientX - rect.left) / rect.width * 2 - 1, 1 - (clientY - rect.top) / rect.height * 2)
+    raycaster.setFromCamera(pointer, camera)
+    const hit = raycaster.intersectObjects(pickable, false)[0]
+    if (hit) return hit.object === sun ? 'sun' : 'ring'
+  }
+  function updateCursor(event: PointerEvent) {
+    canvas.style.cursor = drag ? 'grabbing' : pick(event.clientX, event.clientY) ? 'grab' : ''
+  }
+  function pointerDown(event: PointerEvent) {
+    if (drag || !event.isPrimary || event.button !== 0) return
+    const target = pick(event.clientX, event.clientY)
+    if (!target) return
+    event.preventDefault()
+    canvas.focus({ preventScroll: true })
+    canvas.setPointerCapture(event.pointerId)
+    coast = undefined
+    drag = { id: event.pointerId, target, x: event.clientX, y: event.clientY, at: event.timeStamp, vx: 0, vy: 0 }
+    canvas.style.cursor = 'grabbing'
+  }
+  function pointerMove(event: PointerEvent) {
+    if (!drag) {
+      if (event.pointerType !== 'touch') updateCursor(event)
+      return
+    }
+    if (event.pointerId !== drag.id) return
+    const scale = 4 / Math.max(1, canvas.clientHeight)
+    const x = (event.clientX - drag.x) * scale
+    const y = (event.clientY - drag.y) * scale
+    const elapsed = Math.max(.008, (event.timeStamp - drag.at) / 1000)
+    const limit = (v: number) => THREE.MathUtils.clamp(v, -5, 5)
+    drag.vx = limit(x / elapsed)
+    drag.vy = limit(y / elapsed)
+    drag.x = event.clientX
+    drag.y = event.clientY
+    drag.at = event.timeStamp
+    rotate(drag.target, x, y)
+    invalidate()
+  }
+  function finishDrag(event: PointerEvent) {
+    if (!drag || event.pointerId !== drag.id) return
+    if (event.type === 'pointerup' && !paused && event.timeStamp - drag.at < 100) {
+      coast = { target: drag.target, vx: drag.vx, vy: drag.vy }
+    }
+    drag = undefined
+    if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId)
+    updateCursor(event)
+  }
+  function pointerLeave() {
+    if (!drag) canvas.style.cursor = ''
+  }
+  function keyDown(event: KeyboardEvent) {
+    const x = event.key === 'ArrowLeft' ? -.15 : event.key === 'ArrowRight' ? .15 : 0
+    const y = event.key === 'ArrowUp' ? -.15 : event.key === 'ArrowDown' ? .15 : 0
+    if (!x && !y) return
+    event.preventDefault()
+    coast = undefined
+    rotate(event.shiftKey ? 'sun' : 'ring', x, y)
+    invalidate()
+  }
   function place() {
     ring.rotation.set(.36 + Math.sin(time * .16) * .12, -.57 + Math.sin(time * .21) * .37, -.39 + time * .065)
-    sun.rotation.y = time * .12
+    ring.quaternion.premultiply(ringOffset)
+    sun.rotation.set(0, time * .12, 0)
+    sun.quaternion.premultiply(sunOffset)
     sunMaterial.uniforms.uTime.value = time
     flight.material.uniforms.uTime.value = time
   }
@@ -295,20 +380,37 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     renderer.setSize(width, height, false)
     draw()
   }
-  const active = () => !disposed && !paused && visible && !document.hidden
+  const renderable = () => !disposed && visible && !document.hidden
+  const active = () => renderable() && !paused
+  const needsFrame = () => renderable() && (active() || dirty)
+  function invalidate() {
+    dirty = true
+    reconcile()
+  }
   function tick(now: number) {
     frame = 0
-    if (!active()) return
-    time += last ? Math.min((now - last) / 1000, .05) : 0
-    last = now
+    if (!needsFrame()) return
+    if (active()) {
+      const dt = last ? Math.min((now - last) / 1000, .05) : 0
+      time += dt
+      last = now
+      if (coast) {
+        rotate(coast.target, coast.vx * dt, coast.vy * dt)
+        const damping = Math.exp(-5 * dt)
+        coast.vx *= damping
+        coast.vy *= damping
+        if (Math.hypot(coast.vx, coast.vy) < .035) coast = undefined
+      }
+    }
+    dirty = false
     draw()
-    frame = requestAnimationFrame(tick)
+    if (needsFrame()) frame = requestAnimationFrame(tick)
   }
   function reconcile() {
-    if (active() && !frame) {
+    if (needsFrame() && !frame) {
       last = 0
       frame = requestAnimationFrame(tick)
-    } else if (!active() && frame) {
+    } else if (!needsFrame() && frame) {
       cancelAnimationFrame(frame)
       frame = 0
       last = 0
@@ -332,6 +434,18 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     intersection.disconnect()
     document.removeEventListener('visibilitychange', reconcile)
     canvas.removeEventListener('webglcontextlost', contextLost)
+    canvas.removeEventListener('pointerdown', pointerDown)
+    canvas.removeEventListener('pointermove', pointerMove)
+    canvas.removeEventListener('pointerup', finishDrag)
+    canvas.removeEventListener('pointercancel', finishDrag)
+    canvas.removeEventListener('lostpointercapture', finishDrag)
+    canvas.removeEventListener('pointerleave', pointerLeave)
+    canvas.removeEventListener('keydown', keyDown)
+    if (drag && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id)
+    drag = undefined
+    coast = undefined
+    canvas.style.cursor = ''
+    canvas.removeAttribute('tabindex')
     sunGeometry.dispose()
     sunMaterial.dispose()
     haloMaterial.dispose()
@@ -347,6 +461,14 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     if (!renderer.getContext().isContextLost()) renderer.forceContextLoss()
   }
   canvas.addEventListener('webglcontextlost', contextLost)
+  canvas.addEventListener('pointerdown', pointerDown)
+  canvas.addEventListener('pointermove', pointerMove)
+  canvas.addEventListener('pointerup', finishDrag)
+  canvas.addEventListener('pointercancel', finishDrag)
+  canvas.addEventListener('lostpointercapture', finishDrag)
+  canvas.addEventListener('pointerleave', pointerLeave)
+  canvas.addEventListener('keydown', keyDown)
+  canvas.tabIndex = 0
   document.addEventListener('visibilitychange', reconcile)
   resizeObserver.observe(stage)
   intersection.observe(stage)
@@ -360,6 +482,7 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
   return {
     setPaused(next: boolean) {
       paused = next
+      if (paused) coast = undefined
       reconcile()
     },
     dispose,
