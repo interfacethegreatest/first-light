@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feather · WebGL Water study</title>
+<style>
+body{margin:0;background:#070c13;color:#eff9ff;font:14px/1.5 system-ui;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:end}
+main{position:relative;height:30vh;height:30svh;background:#070c13;width:100%}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:auto}
+aside{display:flex;align-items:center;justify-content:end;gap:6px;padding:0 16px 6px}
+button,summary,article{font:inherit;color:#adc2d2;background:none;border:none;cursor:pointer;display:block;padding:12px}
+button:hover,summary:hover{color:white}
+details{position:relative}summary::-webkit-details-marker{display:none}
+article{position:absolute;bottom:100%;right:0;width:min(270px,72vw);background:#0d1926;border:1px solid #fff2;border-radius:16px;max-height:45svh;overflow:auto;cursor:auto}
+a{color:#f8dfb2}#loading{position:absolute;top:50%;transform:translateY(-50%);left:5%;right:5%;text-align:center;z-index:1}
+#loading:empty,button:disabled{display:none}
+main.still:before{content:"";position:absolute;inset:0;background:center/cover url(../current/still-1920.webp)}
+@media(max-aspect-ratio: 4/5){main.still:before{background-image:url(../current/still-780.webp)}}
+main.still canvas{display:none}aside span{margin-right:auto;font-size:12px;color:#adc2d2}
+main{--edge:linear-gradient(to bottom,transparent 0%,#00000005 2%,#0000001a 4%,#00000043 6%,#00000080 9%,#000000bc 12%,#000000e5 15%,#000000fa 18%,#000 20%)}
+main canvas,main.still:before{-webkit-mask-image:var(--edge);mask-image:var(--edge)}
+</style>
+<aside><span></span><button disabled>Pause</button><details><summary>About</summary><article>Tap the water or drag with a mouse to make ripples. Space toggles motion.<p>Adapted from <a href="https://madebyevan.com/webgl-water/">WebGL Water</a> © 2011 Evan Wallace · <a href="../current/LICENSE.txt">MIT license</a></p><a href="../wide/">Compare with the tiled version</a></article></details></aside>
+<main aria-label="Interactive water"><div id="loading">Loading water…</div></main>
+<script src="../reference/lightgl.js"></script><script src="../reference/cubemap.js"></script><script src="../current/textures.js"></script><script src="../current/water.js"></script><script src="../current/renderer.js"></script><script src="../current/main.js"></script>
+</html>

@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crystal · First Light</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100svh;background:radial-gradient(ellipse at 38% 40%,#101924,#07090e 68%);color:#bec3ca}
+main{width:min(100vw,96svh,1060px);aspect-ratio:1;position:relative}
+main>*{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+canvas,img{width:100%!important;height:100%!important;user-select:none;mask-image:radial-gradient(circle,black 54%,transparent 70%);-webkit-mask-image:radial-gradient(circle,black 54%,transparent 70%)}
+#orb{inset:12.5%;width:75%;height:75%;pointer-events:auto;cursor:pointer;border-radius:50%;touch-action:auto;appearance:none;background:transparent;border:0;outline-offset:7px;-webkit-tap-highlight-color:transparent}
+#orb:focus-visible{outline:1px dashed #ffffff80}
+p{position:absolute;bottom:max(3svh,12px);margin:0;text-align:center;font:normal 12px/1.6 system-ui;letter-spacing:.12em;color:#c7cdd3aa;pointer-events:none}
+small{display:block;font-size:10px;opacity:.7}
+@media(max-height:500px){p{font-size:10px;bottom:3px}small{display:inline;margin-left:6px}}
+</style></head><body>
+<main><img width="1024" height="1024" src="./still.webp" alt="Starlight through a clear crystal sphere" draggable="false"><canvas></canvas><button id="orb" aria-label="Send a ripple through the crystal" disabled></button></main>
+<p>Touch the glass<small></small></p>
+<script type="module" src="./main.js"></script></body></html>

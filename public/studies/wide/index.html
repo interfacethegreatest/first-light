@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wide water · WebGL Water study</title>
+<style>
+body{margin:0;background:#082336;color:white;font:14px/1.6 system-ui}
+canvas{display:block;width:100%;height:100%;touch-action:pinch-zoom}
+main{position:fixed;inset:0}
+nav,details{position:fixed;z-index:2;left:18px;bottom:18px}
+nav{display:flex;gap:8px}details{left:auto;right:18px;text-align:right}
+button,summary,nav a,article{background:#031524dd;border:1px solid #ffffff40;backdrop-filter:blur(8px);border-radius:24px;padding:10px 15px;cursor:pointer;font:500 13px/22px system-ui;color:#fff;text-decoration:none}
+summary{display:inline-block}article{position:absolute;bottom:56px;right:0;text-align:left;cursor:auto;max-height:65dvh;overflow:auto;width:min(260px,72vw);font-weight:400;border-radius:16px}
+a{color:white}#loading{position:fixed;top:42%;left:8%;right:8%;text-align:center;pointer-events:none}#loading a{pointer-events:auto}
+</style>
+<main></main><div id="loading">Loading water…</div>
+<nav><a href="../pool/">Original pool</a><button disabled>Pause</button></nav>
+<details><summary>About</summary><article><b>Wide water</b><p>Tap or drag to make ripples. Space pauses the water.</p>Adapted from <a href="https://madebyevan.com/webgl-water/">WebGL Water</a> © 2011 Evan Wallace. <a href="./LICENSE.txt">MIT license</a> · <a href="https://github.com/evanw/webgl-water">Source</a><p>New tile and sky textures. The original credits <a href="https://www.flickr.com/photos/zooboing/3682834083/">zooboing</a> for its tiles.</p></article></details>
+<script src="../reference/lightgl.js"></script><script src="../reference/cubemap.js"></script><script src="../reference/textures.js"></script>
+<script src="water.js"></script><script src="renderer.js"></script><script src="main.js"></script>
+</html>

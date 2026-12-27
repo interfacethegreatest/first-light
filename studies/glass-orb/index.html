@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Solar Echo · First Light</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100e0c;color:#ffead0;font:14px system-ui}
+section{display:grid;grid-template-rows:auto 1fr auto;min-height:100vh;min-height:100svh;background:radial-gradient(ellipse,#28180f,#100e0c 58%,#090807);padding:clamp(20px,4vh,48px) 0}
+header,footer{display:flex;align-items:center;justify-content:space-between;margin:0 5vw}
+header,aside{text-transform:uppercase;letter-spacing:.27em;font-size:10px;color:#efcda1}
+header strong{display:flex;align-items:center;gap:12px;font-weight:500}
+i{width:20px;height:20px;border-radius:50%;border:1px solid #f4c17c;box-shadow:0 0 12px #ec842c36;display:grid;place-items:center}
+i:after{content:"";background:#ffe5ac;border-radius:50%;width:8px;height:8px;box-shadow:0 0 12px #ff9a23}
+main{width:min(100%,max(320px,78svh),960px);aspect-ratio:1;position:relative;place-self:center;touch-action:auto;mask-image:radial-gradient(circle,#000 60%,transparent 71%);-webkit-mask-image:radial-gradient(circle,#000 60%,transparent 71%)}
+main>*{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+canvas{width:100%!important;height:100%!important}img{user-select:none}#orb{inset:33.2627%;width:auto;height:auto;pointer-events:auto;cursor:pointer;border-radius:50%;touch-action:auto}
+h1{font:normal clamp(34px,4.5vw,74px)/1 Georgia,serif;margin:0;letter-spacing:-.05em}
+button{background:#efae5810;border:1px solid #ffc47860;border-radius:40px;padding:14px 23px;font:inherit;color:#ffddb1;cursor:pointer}
+button:hover,button:focus-visible{background:#efae5826}
+button:disabled{opacity:.6}small{display:block;color:#c3a88a;margin-top:8px;font-size:12px}
+@media(max-width:650px){footer{flex-direction:column;text-align:center;gap:24px}h1{font-size:46px}header{font-size:9px}}
+@media(min-aspect-ratio: 2/1) and (max-height:550px){main{width:74svh}section{padding:10px 0}button{padding:9px 16px}}
+</style>  <script type="module" src="./main.js"></script>
+</head>
+<body><section><header><strong><i></i>First Light</strong><span>Glass study</span></header>
+<main aria-label="A glass orb suspended inside a beveled amber ring"><img width="1024" height="1024" src="./still.webp" alt="The Sun and stars refracted through amber glass" draggable="false"><canvas></canvas><div id="orb"></div></main>
+<footer><div><h1>Solar Echo</h1><small>Touch the orb to bend the light.</small></div><button disabled>Send a ripple</button></footer></section></body></html>

@@ -1,0 +1,131 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stillwater · First Light</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080b10;color:#f7eee0;font:14px system-ui,sans-serif}
+main{height:max(100svh,560px);display:grid;grid-template-rows:63% 37%}
+section{padding:0 6vw;display:flex;flex-direction:column;background:radial-gradient(ellipse 29% 18% at 66% 101%,#f09a4226,transparent)}
+header,article,nav,b,aside{display:flex;align-items:center}
+header,article{justify-content:space-between}header{padding-top:clamp(18px,5svh,54px)}
+b,small{font-weight:500;font-size:10px;letter-spacing:.22em;text-transform:uppercase}svg{width:30px;color:#f5be76;margin-right:13px}
+a{color:#b1b6c0;text-decoration:none;font-size:13px;padding:12px 0}a:hover{color:#fff}
+article{margin:auto 0;align-items:end;gap:26px}small{color:#ebb878}
+h1{font:normal clamp(52px,6.8vw,118px)/1 Georgia,serif;letter-spacing:-.055em;margin:15px 0}
+p{color:#b7bdc7;margin:0;line-height:1.6}
+button{color:#c2cad7;cursor:pointer;font:500 13px system-ui;padding:0 18px;height:42px;background:none;border:none;border-radius:30px}
+nav,#motion{border:1px solid #ffffff26;border-radius:30px}nav{padding:3px}#motion{margin-left:12px;height:50px;display:flex;align-items:center;gap:9px}
+button:hover{background:#ffffff12}nav [aria-pressed=true]{background:#f5d4a2;color:#20160c}
+i{display:inline-block;width:8px;height:11px;border:solid currentColor;border-width:0 3px;color:#f6c386}
+[aria-pressed=false] i{height:0;border-width:6px 0 6px 9px;border-color:transparent transparent transparent #f6c386}
+#pool{position:relative;background:#091725;cursor:crosshair;outline-offset:-5px;overflow:hidden;touch-action:auto}
+canvas{display:block;width:100%;height:100%;pointer-events:none}
+@media(max-width:740px){article{align-items:start;flex-direction:column;gap:24px}p{font-size:13px}button{padding:0 14px}a{font-size:12px}#motion{margin-left:8px}b{letter-spacing:.16em}svg{width:25px;margin-right:9px}}
+</style>
+<main><section><header><b><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 24H38M8 29H32M14 34H26M8 24a12 12 0 0 1 24 0M20 2v6M5 9l4 4M35 9l-4 4"/></svg>First Light</b><a href="../amber-tide/">01 &nbsp; Amber Tide &nbsp; ↗</a></header>
+<article><div><small>Water study &nbsp; 02</small><h1>Stillwater</h1><p>Tap the water below to send a ripple.</p></div>
+<aside><nav aria-label="Water refraction"><button aria-pressed="false">Flat</button><button aria-pressed="true">Refract</button></nav><button id="motion" aria-pressed="true" aria-label="Ambient motion"><i></i> Motion</button></aside></article></section>
+<div id="pool" role="button" tabindex="0" aria-label="Ripple the water"><canvas></canvas></div></main>
+<script>
+'use strict';
+const pool=document.querySelector('#pool'),water=document.querySelector('canvas'),nav=document.querySelector('nav'),motion=document.querySelector('#motion'),ctx=water.getContext('2d',{alpha:false}),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let w,h,r,cx,cy,ready=false,visible=false,bend=1,drops=[],frames=0,ambient=!reduce.matches,clock=0,last=0,raf=0,timer=0,src,buffer,dx,dy,field,drift,glint;
+motion.setAttribute('aria-pressed',ambient);
+function build(){
+ const box=pool.getBoundingClientRect(),k=Math.min(1.6,Math.sqrt(142000/(box.width*box.height)));
+ const W=Math.round(box.width*k),H=Math.round(box.height*k);
+ if(w===W&&h===H)return;
+ stop();w=water.width=W;h=water.height=H;cx=w*.5;cy=.55*h;r=Math.min(.39*w,.83*h);
+ const n=w*h;dx=new Float32Array(n);dy=new Float32Array(n);field=new Float32Array(n);drift=new Float32Array(n);glint=new Float32Array(n);
+ buffer=ctx.createImageData(w,h);buffer.data.fill(255);
+ let seed=7331;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const table=Float32Array.from({length:65536},()=>rnd()*2-1);
+ function noise(x,y){
+ let X=Math.floor(x),Y=Math.floor(y),a=x-X,b=y-Y,j=X+Y*277;
+ a*=a*(3-2*a);b*=b*(3-2*b);
+ return (table[j&65535]*(1-a)+table[(j+1)&65535]*a)*(1-b)+(table[(j+277)&65535]*(1-a)+table[(j+278)&65535]*a)*b
+ }
+ // Perspective compresses wavelets toward the far edge. Cache both phases.
+ for(let y=0;y<h;y++){
+ let v=y/h,z=49*Math.log(1+v*6),width=(.032+v*.22)*Math.min(w,3*h),s=1/(h*(.026+.17*v));
+ for(let x=0;x<w;x++){
+ let i=y*w+x,u=(x-w*.66)*s,warp=noise(u*.64,z*.25)*1.5;
+ field[i]=noise(u,z+warp)+.52*noise(u*2.9,z*2.7+warp)+.2*noise(u*7,z*5.1);
+ drift[i]=noise(u*.9+48,z+warp)+.48*noise(u*3+25,z*2.8);
+ glint[i]=Math.exp(-Math.abs((x-w*.66)/width+warp*.38))
+ }}
+ // Submerged brass inlays and scattered points are drawn once.
+ ctx.fillStyle='#030a14';ctx.fillRect(0,0,w,h);
+ ctx.save();ctx.translate(.49*w,.55*h);ctx.scale(1,.32);
+ for(let j=0;j<3;j++){
+ ctx.strokeStyle=['#957649','#524939','#444c50'][j];ctx.lineWidth=j?2:4;ctx.beginPath();ctx.arc(0,0,r*(.79+j*.045),0,Math.PI*2);ctx.stroke()
+ }
+ for(let j=0;j<96;j++){ctx.rotate(Math.PI/48);ctx.fillStyle=j%8?'#585747':'#c2a46a';ctx.fillRect(-1,r*.72,2,r*(j%8?.03:.06))}
+ ctx.restore();
+ ctx.beginPath();ctx.moveTo(0,.36*h);ctx.lineTo(w,.79*h);ctx.lineWidth=1.45;ctx.strokeStyle='#496371';ctx.stroke()
+ for(let j=0;j<n/1700;j++){ctx.fillStyle=rnd()>.5?'#c39757':'#8eabb6';ctx.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1.5)}
+ src=ctx.getImageData(0,0,w,h).data;ready=true;render(performance.now())
+}
+function stop(){clearTimeout(timer);cancelAnimationFrame(raf);drops=[];last=0}
+function render(now){
+ clearTimeout(timer);cancelAnimationFrame(raf);
+ if(!ready)return;
+ drops=drops.filter(p=>now-p[2]<2100);
+ if(last&&ambient)clock+=Math.max(0,Math.min(90,now-last))*.00069;
+ last=now;
+ dx.fill(0);dy.fill(0);
+ for(let [px,py,t0] of drops){
+ let t=Math.max(0,(now-t0)/1000),stretch=.18+.28*py/h,R=r*(.54+.75*py/h),front=R*(.085+1.12*t),outer=front+.22*R,inner=Math.max(0,front-.73*R);
+ let slopes=new Float32Array(Math.ceil(outer)+2),amp=Math.min(1,(2.1-t)*1.9)/(1+1.45*t);
+ for(let j=Math.floor(inner);j<=outer;j++){
+ let q=(j-front)/R;slopes[j]=amp*Math.exp(-Math.abs(q)*(q<0?6:20))*(Math.sin(q*40)+.26*Math.sin(q*87))/Math.max(j,.035*R)
+ }
+ for(let y=Math.max(0,Math.floor(py-outer*stretch));y<Math.min(h,py+outer*stretch);y++){
+ let b=(y-py)/stretch;
+ for(let x=Math.max(0,Math.floor(px-outer));x<Math.min(w,px+outer);x++){
+ let a=x-px,z=a*a+b*b;if(z<inner*inner||z>outer*outer)continue;
+ let d=slopes[Math.sqrt(z)|0],i=y*w+x;dx[i]+=a*d;dy[i]+=b*d
+ }}
+ }
+ shade(buffer.data,w,h,dx,dy,field,drift,glint,src,bend,clock,r);
+ ctx.putImageData(buffer,0,0);frames++;
+ if(visible&&!document.hidden){
+ if(drops.length)raf=requestAnimationFrame(render);
+ else if(ambient)timer=setTimeout(()=>raf=requestAnimationFrame(render),52)
+ }
+}
+function shade(d,w,h,dx,dy,field,drift,glint,src,bend,clock,r){
+ for(let y=0;y<h;y++){
+ let v=y/h,fade=Math.min(1,v*4),lit=(1-v*.68),a=Math.cos(clock+y*.016),b=Math.sin(clock+y*.016);
+ for(let x=0;x<w;x++){
+ let i=y*w+x,o=i*4,wx=dx[i],wy=dy[i],slope=.73*field[i]+.42*(field[i]*a+drift[i]*b);
+ let q=slope+.68*wy+.15*wx,crest=Math.max(0,q+.15),peak=crest*crest,light=glint[i],gold=light*(13+Math.max(0,peak*peak*255-12)+peak*84)*lit;
+ let blue=lit*(13+15*q+peak*28),spark=Math.max(0,wy*-.8+.35*wx)*157;
+ let X=x,Y=y;
+ if(bend){X=Math.max(0,Math.min(w-1,Math.round(x+wx*r*.116+drift[i]*1.4)));Y=Math.max(0,Math.min(h-1,Math.round(y+wy*r*.068+slope*(1+3*v))))}
+ let j=(Y*w+X)*4;
+ d[o]=src[j]*fade+blue*.53+gold+spark;
+ d[o+1]=src[j+1]*fade+blue+gold*.61+spark*.92;
+ d[o+2]=src[j+2]*fade+blue*1.52+gold*.14+spark*.82;
+ }}
+}
+function ripple(x,y){
+ if(!ready||!visible||document.hidden)return;
+ drops.push([x,y,performance.now()]);if(drops.length>4)drops.shift();
+ cancelAnimationFrame(raf);render(performance.now())
+}
+let tap;
+window.addEventListener('pointerdown',e=>{tap=e.target===pool&&e.isPrimary&&e.button===0?[e.pointerId,e.clientX,e.clientY]:null});
+function check(e){if(tap&&(tap[0]!==e.pointerId||Math.hypot(e.clientX-tap[1],e.clientY-tap[2])>9))tap=null}
+window.addEventListener('pointermove',check);
+window.addEventListener('pointercancel',()=>tap=null);
+window.addEventListener('pointerup',e=>{check(e);if(tap&&e.target===pool){let b=pool.getBoundingClientRect();ripple((e.clientX-b.left)*w/b.width,(e.clientY-b.top)*h/b.height)}tap=null});
+pool.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();if(!e.repeat)ripple(cx,cy)}};
+nav.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{bend=i;for(let btn of nav.children)btn.setAttribute('aria-pressed',btn===b);if(!drops.length)ripple(cx+.34*r,cy);else{cancelAnimationFrame(raf);render(performance.now())}});
+
+function pause(){tap=null;stop();if(visible&&!document.hidden)render(performance.now())}
+function setMotion(state){ambient=state;motion.setAttribute('aria-pressed',state);last=0;render(performance.now())}
+motion.onclick=()=>setMotion(!ambient);
+reduce.onchange=()=>setMotion(!reduce.matches);
+document.addEventListener('visibilitychange',pause);
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;pause()}).observe(pool);
+build();new ResizeObserver(build).observe(pool)
+</script></html>

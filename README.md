@@ -4,6 +4,19 @@
 
 First Light is an experimental workspace for turning research into real web applications. Begin with a cinematic entrance, then collect sources, connect evidence to ideas and track implementation decisions.
 
+## Research update · Water and glass
+
+Tap the floating crystal to bend starlight. Pause the motion to try a ripple on still glass.
+
+**[Floating orb source, shader, assets and embedding guide](studies/floating-orb/)**
+
+- Glass · [Floating orb](https://first-light-nu.vercel.app/studies/floating-orb/) · [Crystal orb](https://first-light-nu.vercel.app/studies/crystal-orb/) · [Solar Echo](https://first-light-nu.vercel.app/studies/glass-orb/)
+- Water · [Amber Tide](https://first-light-nu.vercel.app/studies/amber-tide/) · [Stillwater](https://first-light-nu.vercel.app/studies/stillwater/)
+- Pool studies · [WebGL Water](https://first-light-nu.vercel.app/studies/reference/) · [Pool](https://first-light-nu.vercel.app/studies/pool/) · [Wide](https://first-light-nu.vercel.app/studies/wide/)
+- Surface studies · [Deep](https://first-light-nu.vercel.app/studies/deep/) · [Current](https://first-light-nu.vercel.app/studies/current/) · [Feather](https://first-light-nu.vercel.app/studies/feather/)
+
+The pool and surface studies adapt [Evan Wallace’s WebGL Water](https://github.com/evanw/webgl-water) and lightgl.js with replacement artwork. See the [MIT notice](public/studies/reference/LICENSE.txt) and [original demo](https://madebyevan.com/webgl-water/).
+
 ## What you can explore
 
 - **Cinematic landing:** a procedural Sun inside a rotating, refractive glass torus, with animated stars and motion controls.
