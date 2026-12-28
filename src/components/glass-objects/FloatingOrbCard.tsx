@@ -25,7 +25,7 @@ export const FloatingOrbCard = memo(function FloatingOrbCard() {
       data-glass-object-kind="orb" aria-labelledby="floating-crystal-title">
       <header className="transmission-heading">
         <p>FIRST LIGHT / GLASS OBJECT</p>
-        <h3 id="floating-crystal-title">Floating crystal orb</h3>
+        <h3 id="floating-crystal-title">Salvator Mundi Orb</h3>
       </header>
       <div className="crystal-stage">
         <div className="crystal-lens">
