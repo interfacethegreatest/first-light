@@ -70,3 +70,4 @@ body{isolation:isolate}
 .actions p,.footer{text-shadow:0 1px 4px #000,0 0 8px #000}
 .footer{position:relative;isolation:isolate}
 .footer::before{content:"";position:absolute;inset:-24px 0 0;z-index:-1;background:linear-gradient(transparent,#040910ae 38%);box-shadow:0 38px 36px 20px #04091080}
+#tide:disabled{cursor:default;touch-action:auto}

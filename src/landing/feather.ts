@@ -50,7 +50,12 @@ export function mountFeather(button: HTMLButtonElement, signal: AbortSignal, sti
   function reset() {
     clear()
     source = undefined
-    button.disabled = !image.naturalWidth || ctx!.isContextLost?.() === true
+    syncAvailability()
+  }
+  function syncAvailability() {
+    button.disabled = signal.aborted || still() || document.hidden || !visible ||
+      !image.naturalWidth || ctx!.isContextLost?.() === true
+    if (button.disabled) clear()
   }
   function prepare() {
     const w = button.clientWidth, h = button.clientHeight
@@ -96,7 +101,7 @@ export function mountFeather(button: HTMLButtonElement, signal: AbortSignal, sti
   }
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting
-    if (!visible) clear()
+    syncAvailability()
   })
   observer.observe(button)
   const resize = new ResizeObserver(reset)
@@ -104,7 +109,7 @@ export function mountFeather(button: HTMLButtonElement, signal: AbortSignal, sti
   image.addEventListener('load', reset, options)
   canvas.addEventListener('contextlost', reset, options)
   canvas.addEventListener('contextrestored', reset, options)
-  document.addEventListener('visibilitychange', clear, options)
+  document.addEventListener('visibilitychange', syncAvailability, options)
   window.addEventListener('pagehide', clear, options)
   window.addEventListener('pointerdown', e => { if (!e.isPrimary) pointer = null }, { ...options, capture: true })
   button.addEventListener('pointerdown', e => {
@@ -129,4 +134,5 @@ export function mountFeather(button: HTMLButtonElement, signal: AbortSignal, sti
   button.addEventListener('click', e => { if (!e.detail) ripple() }, options)
   signal.addEventListener('abort', () => { clear(); observer.disconnect(); resize.disconnect(); button.disabled = true })
   reset()
+  return syncAvailability
 }

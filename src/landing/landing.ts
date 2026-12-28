@@ -8,11 +8,13 @@ const symbol = button.querySelector<HTMLElement>('.motion-symbol')!
 const sceneStatus = document.querySelector<HTMLElement>('#scene-status')!
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 let userPaused = false
+let syncTide: (() => void) | undefined
 let controller: Awaited<ReturnType<typeof import('./solar-scene')['createSolarScene']>> | undefined
 
 function syncMotion() {
   const paused = userPaused || reduced.matches
   controller?.setPaused(paused)
+  syncTide?.()
   document.body.dataset.motion = controller && !paused && !document.hidden ? 'running' : 'paused'
   button.setAttribute('aria-pressed', String(paused))
   label.textContent = reduced.matches ? 'Reduced motion' : paused ? 'Resume motion' : 'Pause motion'
@@ -82,7 +84,7 @@ function armTide() {
   stopWaiting()
   document.removeEventListener('visibilitychange', armTide)
   void import('./feather').then(({ mountFeather }) => {
-    if (!destroyed) mountFeather(tide, tideLife.signal, () => reduced.matches || userPaused)
+    if (!destroyed) syncTide = mountFeather(tide, tideLife.signal, () => reduced.matches || userPaused)
   })
 }
 const stopWaiting = paint.subscribe(armTide)
