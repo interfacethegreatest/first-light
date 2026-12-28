@@ -59,7 +59,7 @@ body{isolation:isolate}
 #tide{
   position:fixed;inset:auto 0 0;z-index:0;width:100%;height:30vh;height:30svh;
   margin:0;border:0;padding:0;background:none;overflow:hidden;cursor:crosshair;
-  touch-action:auto;-webkit-tap-highlight-color:transparent;
+  touch-action:pan-y pinch-zoom;-webkit-tap-highlight-color:transparent;
   --edge:linear-gradient(to bottom,transparent 0%,#00000005 2%,#0000001a 4%,#00000043 6%,#00000080 9%,#000000bc 12%,#000000e5 15%,#000000fa 18%,#000 20%);
   -webkit-mask-image:var(--edge);mask-image:var(--edge)
 }

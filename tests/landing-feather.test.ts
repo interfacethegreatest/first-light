@@ -14,8 +14,6 @@ it('refracts a bounded ellipse without modifying the cached Feather frame', () =
 
 it('ignores controls, vertical touch, pinch and pause, and sleeps between bursts', () => {
   document.body.innerHTML = '<button id="tide"><img><canvas></canvas></button><a>Enter</a>'
-  document.body.insertAdjacentHTML('beforeend', '<canvas id="solar-canvas"></canvas><footer><a>Feather</a></footer>')
-  const solar = document.querySelector('#solar-canvas')!
   const tide = document.querySelector('button')!
   Object.defineProperties(tide, {clientWidth:{value:200}, clientHeight:{value:100}})
   Object.defineProperties(tide.querySelector('img'), {naturalWidth:{value:200},naturalHeight:{value:100}})
@@ -36,38 +34,11 @@ it('ignores controls, vertical touch, pinch and pause, and sleeps between bursts
   const life = new AbortController()
   let paused = false
   const sync = mountFeather(tide,life.signal,()=>paused)
-  const hit = vi.fn((): Element => tide)
-  Object.defineProperty(document,'elementFromPoint',{configurable:true,value:hit})
-  function send(type:string,y=50,primary=true,x=100,target:Element=tide,kind='touch',id=1){
-    const e = Object.assign(new Event(type,{bubbles:true,cancelable:true}),{clientX:x,clientY:y,isPrimary:primary,pointerType:kind,pointerId:id,button:0})
-    expect(target.dispatchEvent(e)).toBe(true)
+  function send(type:string,y=50,primary=true,x=100){
+    const e = Object.assign(new Event(type,{bubbles:true,cancelable:true}),{clientX:x,clientY:y,isPrimary:primary,pointerType:'touch',pointerId:1,button:0})
+    expect(tide.dispatchEvent(e)).toBe(true)
   }
-  // Model both solar picks on their shared canvas, with captured or uncaptured release.
-  for (const x of [25,100]) {
-    send('pointerdown',10,true,x,solar)
-    send('pointermove',55,true,x,solar)
-    send('pointerup',70,true,x,x===25 ? tide : solar)
-    send('pointerdown',50,true,x,solar)
-    send('pointerup',51,true,x,tide)
-  }
-  for (const link of document.querySelectorAll('a')) {
-    send('pointerdown',50,true,100,link)
-    send('pointerup')
-    link.click()
-  }
-  for (const kind of ['touch','mouse','pen']) {
-    send('pointerdown',50,true,100,tide,kind)
-    send('pointermove',50,true,145,tide,kind)
-    send('pointerup',50,true,100,tide,kind)
-    tide.dispatchEvent(new MouseEvent('click',{detail:1}))
-  }
-  send('pointerdown');send('pointerup',50,true,120)
-  send('pointerdown');send('pointerup',50,true,100,tide,'touch',2)
-  send('pointerdown');send('pointercancel');send('pointerup')
-  send('pointerdown');window.dispatchEvent(new Event('scroll'));send('pointerup')
-  hit.mockReturnValueOnce(solar)
-  send('pointerdown');send('pointerup')
-  expect(putImageData).not.toHaveBeenCalled()
+  document.querySelector('a')!.click()
   send('pointerdown');send('pointermove',70);send('pointerup',70)
   send('pointerdown');send('pointerdown',50,false);send('pointerup')
   expect(tide.disabled).toBe(false)
@@ -83,9 +54,7 @@ it('ignores controls, vertical touch, pinch and pause, and sleeps between bursts
   const next = frames.get(1)!
   frames.clear();next(performance.now()+1200)
   expect(frames.size).toBe(0)
-  send('pointerdown',50,true,100,tide,'mouse')
-  expect(frames.size).toBe(0)
-  send('pointerup',51,true,102,tide,'mouse')
+  send('pointerdown');send('pointermove',51,true,140)
   expect(frames.size).toBe(1)
   paused=true;sync!()
   expect(frames.size).toBe(0)
@@ -97,7 +66,6 @@ it('ignores controls, vertical touch, pinch and pause, and sleeps between bursts
   expect(frames.size).toBe(0)
   seen!(true);tide.click()
   expect(frames.size).toBe(1)
-  Reflect.deleteProperty(document,'elementFromPoint')
   life.abort()
   expect(frames.size).toBe(0)
 })

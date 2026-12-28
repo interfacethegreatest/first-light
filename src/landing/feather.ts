@@ -94,6 +94,7 @@ export function mountFeather(button: HTMLButtonElement, signal: AbortSignal, sti
     const y = event ? (event.clientY - box.top) / box.height : .5
     if (x < 0 || x > 1 || y < 0 || y > 1) return
     const start = performance.now()
+    if (pointer && drops.length && start - drops[0].start < 65) return
     drops.unshift({ x: x * source.width, y: y * source.height, start })
     drops.length = Math.min(4, drops.length)
     if (!frame) draw(start)
@@ -110,36 +111,27 @@ export function mountFeather(button: HTMLButtonElement, signal: AbortSignal, sti
   canvas.addEventListener('contextrestored', reset, options)
   document.addEventListener('visibilitychange', syncAvailability, options)
   window.addEventListener('pagehide', clear, options)
-  // Never capture a pointer here. The solar canvas owns its own drags.
-  // Touch implicitly captures, so check the actual surface again at release.
-  const capture = { ...options, capture: true }
-  const cancelTap = () => { pointer = null }
-  const moved = (a: PointerEvent, b: PointerEvent) =>
-    Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) > 7
-  window.addEventListener('pointerdown', e => {
-    pointer = !pointer && e.target === button && e.isPrimary && e.button === 0 &&
-      !button.disabled && !still() ? e : null
-  }, capture)
-  window.addEventListener('pointermove', e => {
-    if (pointer && pointer.pointerId === e.pointerId && moved(pointer, e)) cancelTap()
-  }, capture)
-  window.addEventListener('pointerup', e => {
-    const down = pointer
-    cancelTap()
-    if (!down || !e.isPrimary || e.button !== 0 || e.pointerId !== down.pointerId ||
-        e.pointerType !== down.pointerType || moved(down, e) || e.target !== button ||
-        button.disabled || document.elementFromPoint(e.clientX, e.clientY) !== button) return
-    ripple(e)
-  }, capture)
-  window.addEventListener('pointercancel', cancelTap, capture)
-  window.addEventListener('lostpointercapture', cancelTap, capture)
-  window.addEventListener('scroll', cancelTap, capture)
-  window.addEventListener('blur', cancelTap, options)
-  button.addEventListener('contextmenu', cancelTap, options)
-  // Keyboard and assistive activation. Ignore compatibility clicks after a drag.
-  button.addEventListener('click', e => {
-    if (!button.disabled && e.detail === 0 && !(e as PointerEvent).pointerType) ripple()
+  window.addEventListener('pointerdown', e => { if (!e.isPrimary) pointer = null }, { ...options, capture: true })
+  button.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0 || still()) return
+    pointer = e
+    if (e.pointerType !== 'touch') ripple(e)
   }, options)
+  button.addEventListener('pointermove', e => {
+    if (pointer?.pointerId !== e.pointerId) return
+    if (e.pointerType === 'touch' && Math.abs(e.clientY - pointer.clientY) > Math.abs(e.clientX - pointer.clientX)) {
+      if (Math.abs(e.clientY - pointer.clientY) > 9) pointer = null
+      return
+    }
+    if (Math.hypot(e.clientX - pointer.clientX, e.clientY - pointer.clientY) > 9) ripple(e)
+  }, options)
+  window.addEventListener('pointerup', e => {
+    if (pointer?.pointerId === e.pointerId && e.pointerType === 'touch' &&
+      Math.hypot(e.clientX - pointer.clientX, e.clientY - pointer.clientY) <= 9) ripple(e)
+    pointer = null
+  }, options)
+  window.addEventListener('pointercancel', () => { pointer = null }, options)
+  button.addEventListener('click', e => { if (!e.detail) ripple() }, options)
   signal.addEventListener('abort', () => { clear(); observer.disconnect(); resize.disconnect(); button.disabled = true })
   reset()
   return syncAvailability
