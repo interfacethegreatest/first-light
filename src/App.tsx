@@ -15,6 +15,7 @@ import PaneBackground from './components/panes/PaneBackground'
 import FooterTextScene from './components/typography/FooterTextScene'
 import ResearchDraftPanel from './components/glass-panel-3d/ResearchDraftPanel'
 import { GlassTorusCard, GlassPanelCard } from './components/glass-objects/GlassObjectCards'
+import { FloatingOrbCard } from './components/glass-objects/FloatingOrbCard'
 import './App.css'
 
 const MAIN_GLASS_PROPS = {
@@ -236,6 +237,7 @@ export default function App() {
         <section id="glass-objects" aria-label="Glass objects" className="main-glass-objects">
           <GlassTorusCard {...MAIN_GLASS_PROPS} />
           <GlassPanelCard {...MAIN_GLASS_PROPS} />
+          <FloatingOrbCard />
         </section>
 
         <PaneBackground as="aside" className="next-step"><div className="next-step-icon" aria-hidden="true">✳</div><div><h3>A small beginning. Room to grow.</h3><p>Choose a research question, review the evidence, then build the smallest application that can test your idea. Research and decision templates are included in the repository.</p></div></PaneBackground>

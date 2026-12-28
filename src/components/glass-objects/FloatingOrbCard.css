@@ -1,0 +1,66 @@
+.crystal-card {
+  grid-column: 1 / -1;
+  scroll-margin-top: 24px;
+}
+.crystal-stage {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  height: clamp(18rem, 75vw, 29rem);
+  background: radial-gradient(ellipse at center, #131c29, #07090e 72%);
+  container-type: size;
+}
+.crystal-lens {
+  position: relative;
+  width: min(94vw, 36rem);
+  width: min(125cqw, 128cqh);
+  aspect-ratio: 1;
+  flex: none;
+}
+.crystal-lens :is(img,canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image: radial-gradient(circle, black 42%, transparent 69%);
+  mask-image: radial-gradient(circle, black 42%, transparent 69%);
+}
+.crystal-card [data-orb-hit] {
+  position: absolute;
+  inset: 25%;
+  width: 50%;
+  height: 50%;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  touch-action: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.crystal-caption {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.crystal-caption small { color: #a9b4c5; font-size: .7rem; }
+.crystal-caption button {
+  min-height: 44px;
+  padding: .5rem 1rem;
+  font: inherit;
+  border-radius: 6px;
+  border: 1px solid var(--form-edge, #ffffff38);
+  color: inherit;
+  background: #12141d66;
+}
+
+@media (min-width: 1280px) {
+  .page-shell .main-glass-objects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .crystal-card { grid-column: auto; }
+  .crystal-stage { height: 32rem; }
+}

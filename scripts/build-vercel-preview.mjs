@@ -39,6 +39,21 @@ try {
   run('git', ['apply', resolve(root, 'scripts/pages-sun.patch')], preview)
   cpSync(resolve(root, 'scripts/sun-badge.glb'), join(preview, 'public/media/sun/sun-badge.glb'))
 
+  // The preview has its own pinned app and Vite root. Share only the new
+  // card and the existing study modules it imports, preserving account logic.
+  const workspace = join(preview, 'src/App.tsx')
+  const source = readFileSync(workspace, 'utf8')
+  const panel = '          <GlassPanelCard {...MAIN_GLASS_PROPS} />'
+  assert.equal(source.split(panel).length, 2, 'Review the preview gallery before inserting the orb')
+  writeFileSync(workspace, "import { FloatingOrbCard } from './components/glass-objects/FloatingOrbCard'\n" +
+    source.replace(panel, panel + '\n          <FloatingOrbCard />'))
+  for (const suffix of ['tsx', 'css']) {
+    const path = 'src/components/glass-objects/FloatingOrbCard.' + suffix
+    cpSync(join(root, path), join(preview, path))
+  }
+  const study = 'studies/floating-orb'
+  cpSync(join(root, study), join(preview, study), { recursive: true })
+
   // Preserve the pinned banner, sample-data label and the live-site link.
   // Add one way back to the landing without altering existing native fields.
   const index = join(preview, 'index.html')

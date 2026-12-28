@@ -38,7 +38,7 @@ beforeEach(()=>{
 })
 afterEach(()=>{vi.unstubAllGlobals()})
 
-describe('two glass objects on the actual main workspace',()=>{
+describe('glass objects on the actual main workspace',()=>{
   it('keeps loaded glass renderers out of unrelated App typing while their own controls still update',async()=>{
     const intersect=environment(true)
     render(<App />)
@@ -57,12 +57,16 @@ describe('two glass objects on the actual main workspace',()=>{
     expect(vi.mocked(GlassObjectCanvas).mock.calls.filter(call=>call[0].kind==='panel')).toHaveLength(panelBefore)
   })
 
-  it('places two independent cards between the research draft and next step, passing exact optics, tint, spin and main-only lighting',async()=>{
+  it('places three independent cards between the research draft and next step, passing exact optics, tint, spin and main-only lighting',async()=>{
     const intersect=environment()
     const view=render(<App />)
     const region=screen.getByRole('region',{name:'Glass objects'})
     expect(region).toHaveAttribute('id','glass-objects')
-    expect(region.querySelectorAll('[data-glass-object-kind]')).toHaveLength(2)
+    expect(Array.from(region.querySelectorAll('[data-glass-object-kind]'), node => node.getAttribute('data-glass-object-kind')))
+      .toEqual(['torus', 'panel', 'orb'])
+    const crystal = within(region).getByRole('region', { name: 'Floating crystal orb' })
+    expect(within(crystal).getByRole('button', {name: 'Send a ripple through the crystal'})).toBeDisabled()
+    expect(crystal.querySelector('iframe')).toBeNull()
     expect(within(region).queryByRole('combobox',{name:'Glass object'})).not.toBeInTheDocument()
     const draft=screen.getByRole('region',{name:'Idea draft'}),next=view.container.querySelector('.next-step')!
     expect(draft.compareDocumentPosition(region)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

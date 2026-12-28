@@ -1,12 +1,12 @@
 import { createContentPaintGate } from '../../src/components/performance/useContentPaintReady'
 
-/** Own one isolated study document. Each embed has its own camera and controls. */
-export function startStudy({sky, loadOptics, loadFallback, floating=false}) {
-  const orb = document.querySelector('#orb')
-  const motion = document.querySelector('#motion')
-  const still = document.querySelector('img')
-  const trigger = document.querySelector('button')
-  let canvas = document.querySelector('canvas')
+/** Scope controls to one study or native gallery card. */
+export function startStudy({sky, loadOptics, loadFallback, floating=false, root=document}) {
+  const orb = root.querySelector('[data-orb-hit], #orb')
+  const motion = root.querySelector('[data-orb-motion], #motion')
+  const still = root.querySelector('img')
+  const trigger = root.querySelector('button')
+  let canvas = root.querySelector('canvas')
   const lifetime = new AbortController()
   const gpu = new AbortController()
   const {signal} = lifetime
@@ -16,11 +16,15 @@ export function startStudy({sky, loadOptics, loadFallback, floating=false}) {
   let seen = false, started = false, engine, down, frame = 0, hits = []
   let elapsed = 0, last = null, angle = 0
 
+  const gallery = root !== document
+  const editing = () => gallery && document.activeElement?.matches('input, textarea, select, [contenteditable=true]')
+
   function draw(now=performance.now(), force=true) {
     frame = 0
     if (!seen || document.hidden || !engine || signal.aborted) return
     if (!force && !hits.length && last!==null && now-last<32) { schedule(); return }
-    if (!paused && last!==null) elapsed += Math.min(.1, Math.max(0,now-last)*.001)
+    const moving = !paused && !editing()
+    if (moving && last!==null) elapsed += Math.min(.1, Math.max(0,now-last)*.001)
     last = now
     angle = elapsed*Math.PI/22
     const offset = .097*Math.sin(elapsed*Math.PI/3.8)
@@ -31,7 +35,7 @@ export function startStudy({sky, loadOptics, loadFallback, floating=false}) {
       if (hit[3]>=2.05) hits.splice(i,1)
     }
     engine(hits,offset,angle)
-    if (hits.length || !paused) schedule()
+    if (hits.length || moving) schedule()
   }
   function schedule() { frame=requestAnimationFrame(t=>draw(t,false)) }
   function sync() {
@@ -85,14 +89,17 @@ export function startStudy({sky, loadOptics, loadFallback, floating=false}) {
     canvas.replaceWith(canvas=canvas.cloneNode(false))
     try {
       await still.decode()
+      if (signal.aborted) return
       const {lite}=await loadFallback()
+      if (signal.aborted) return
       ready(await lite(canvas,still))
-      document.querySelector('small').textContent='2D preview'
-    } catch { document.querySelector('small').textContent='Still preview' }
+      root.querySelector('small').textContent='2D preview'
+    } catch { root.querySelector('small').textContent='Still preview' }
   }
   async function start() {
     started=true
     try {
+      if (!window.WebGL2RenderingContext) return fallback()
       const [{mount}, optics]=await Promise.all([import('./scene.jsx'),loadOptics()])
       if(signal.aborted) return
       if(!seen || document.hidden) { started=false; return }
@@ -102,6 +109,13 @@ export function startStudy({sky, loadOptics, loadFallback, floating=false}) {
       const drawGlass=await mount(canvas,gl,{sky,...optics},fallback,gpu.signal)
       if(!gpu.signal.aborted) ready(drawGlass)
     } catch { void fallback() }
+  }
+  if (gallery) {
+    const syncFocus = event => {
+      if (event.target.matches('input, textarea, select, [contenteditable=true]')) queueMicrotask(sync)
+    }
+    document.addEventListener('focusin',syncFocus,{signal})
+    document.addEventListener('focusout',syncFocus,{signal})
   }
   const observer=new IntersectionObserver(([e])=>{seen=e.isIntersecting;sync()})
   observer.observe(orb.parentNode)
