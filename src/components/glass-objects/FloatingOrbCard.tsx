@@ -31,7 +31,7 @@ export const FloatingOrbCard = memo(function FloatingOrbCard() {
         <div className="crystal-lens">
           <img src={poster} width="1152" height="1152" loading="lazy" decoding="async" alt="" draggable={false} />
           <canvas aria-hidden="true" />
-          <button type="button" data-orb-hit="" aria-label="Send a ripple through the crystal" disabled />
+          <button type="button" data-orb-hit="" aria-label="Send a ripple" disabled />
         </div>
       </div>
       <div className="crystal-caption transmission-status">

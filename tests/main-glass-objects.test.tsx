@@ -65,7 +65,7 @@ describe('glass objects on the actual main workspace',()=>{
     expect(Array.from(region.querySelectorAll('[data-glass-object-kind]'), node => node.getAttribute('data-glass-object-kind')))
       .toEqual(['torus', 'panel', 'orb'])
     const crystal = within(region).getByRole('region', { name: 'Salvator Mundi Orb' })
-    expect(within(crystal).getByRole('button', {name: 'Send a ripple through the crystal'})).toBeDisabled()
+    expect(within(crystal).getByRole('button', {name: 'Send a ripple'})).toBeDisabled()
     expect(crystal.querySelector('iframe')).toBeNull()
     expect(within(region).queryByRole('combobox',{name:'Glass object'})).not.toBeInTheDocument()
     const draft=screen.getByRole('region',{name:'Idea draft'}),next=view.container.querySelector('.next-step')!
