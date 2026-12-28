@@ -1,4 +1,3 @@
-import { createSolarBand } from './solar-band'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
@@ -71,13 +70,7 @@ void main(){
   float fresnel=pow(1.-abs(dot(normalize(n),normalize(v))),3.5);
   float streak=pow(.5+.5*sin(atan(p.y,p.x)*3.+p.z*17.),5.);
   float highlight=(.26+.74*streak)*fresnel;
-  // A narrow polished catchlight rolls across each curved shoulder.
-  float shoulder=abs(p.z)-.275;
-  float bevel=smoothstep(0.,.032,shoulder)*(1.-smoothstep(.067,.085,shoulder));
-  float flash=pow(max(0.,dot(normalize(n),normalize(vec3(-.45,.68,.58)))),12.);
-  vec3 tint=mix(vec3(1.,.49,.15),vec3(.72,.87,1.),smoothstep(.055,.08,shoulder));
-  vec3 light=vec3(1.,.48,.12)*highlight*.75+tint*bevel*(.055+.43*flash+.11*streak);
-  gl_FragColor=vec4(light,1.);
+  gl_FragColor=vec4(1.,.48,.12,highlight*.75);
 }`
 
 function coronaTexture() {
@@ -248,7 +241,7 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
   scene.add(halo)
 
   const ring = new THREE.Group()
-  const ringGeometry = createSolarBand()
+  const ringGeometry = new THREE.TorusGeometry(1.62, .393, 32, 112)
   const glass = new THREE.MeshPhysicalMaterial({
     color: 0xfffcf8, metalness: 0, roughness: .025,
     transmission: 1, thickness: .48, ior: 1.45,
