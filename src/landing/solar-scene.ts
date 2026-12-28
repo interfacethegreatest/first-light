@@ -1,3 +1,4 @@
+import { twistedBand } from './twisted-band'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
@@ -52,10 +53,13 @@ void main(){
   #include <colorspace_fragment>
 }`
 const edgeVertex = `
+attribute float shoulder;
+varying float bevel;
 varying vec3 n;
 varying vec3 v;
 varying vec3 p;
 void main() {
+  bevel=shoulder;
   p=position;
   vec4 mv=modelViewMatrix*vec4(position,1.);
   n=normalize(normalMatrix*normal);
@@ -63,6 +67,7 @@ void main() {
   gl_Position=projectionMatrix*mv;
 }`
 const edgeFragment = `
+varying float bevel;
 varying vec3 n;
 varying vec3 v;
 varying vec3 p;
@@ -70,7 +75,18 @@ void main(){
   float fresnel=pow(1.-abs(dot(normalize(n),normalize(v))),3.5);
   float streak=pow(.5+.5*sin(atan(p.y,p.x)*3.+p.z*17.),5.);
   float highlight=(.26+.74*streak)*fresnel;
-  gl_FragColor=vec4(1.,.48,.12,highlight*.75);
+  vec3 N=normalize(n);
+  vec3 R=reflect(-normalize(v),N);
+  float windowLight=pow(max(0.,1.-abs(R.y+.32*R.x-.24)),18.);
+  float gleam=pow(max(0.,dot(R,normalize(vec3(-.7,.5,.55)))),9.);
+  float line=pow(max(0.,1.-abs(R.x-.26*R.y+.15)),42.);
+  vec3 amber=vec3(1.,.49,.17);
+  vec3 glint=mix(amber,vec3(.46,.72,1.),smoothstep(.55,.99,R.z));
+  float stripe=pow(max(0.,1.-abs(R.y-.6*R.x+.32+.12*sin(R.z*10.))),20.);
+  vec3 light=amber*(highlight*.77+bevel*(.18+.36*streak)+.025);
+  light+=glint*(.46*windowLight+.31*line+.55*gleam+.29*stripe)*(.48+bevel);
+  light+=vec3(1.,.82,.56)*bevel*bevel*(.19+.8*windowLight+.56*gleam);
+  gl_FragColor=vec4(light,1.);
 }`
 
 function coronaTexture() {
@@ -241,7 +257,7 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
   scene.add(halo)
 
   const ring = new THREE.Group()
-  const ringGeometry = new THREE.TorusGeometry(1.62, .393, 32, 112)
+  const ringGeometry = twistedBand()
   const glass = new THREE.MeshPhysicalMaterial({
     color: 0xfffcf8, metalness: 0, roughness: .025,
     transmission: 1, thickness: .48, ior: 1.45,
@@ -350,7 +366,7 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     invalidate()
   }
   function place() {
-    ring.rotation.set(.36 + Math.sin(time * .16) * .12, -.57 + Math.sin(time * .21) * .37, -.39 + time * .065)
+    ring.rotation.set(.39 + Math.sin(time * .16) * .12, -.61 + Math.sin(time * .21) * .23, -.39 + time * .065)
     ring.quaternion.premultiply(ringOffset)
     sun.rotation.set(0, time * .12, 0)
     sun.quaternion.premultiply(sunOffset)
@@ -368,14 +384,17 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     const width = Math.max(1, stage.clientWidth)
     const height = Math.max(1, stage.clientHeight)
     const aspect = width / height
-    const halfHeight = Math.max(2.25, 2.22 / aspect)
+    const halfHeight = Math.max(2.40, 2.36 / aspect)
     camera.left = -halfHeight * aspect
     camera.right = halfHeight * aspect
     camera.top = halfHeight
     camera.bottom = -halfHeight
     camera.updateProjectionMatrix()
     // Cap the expensive transmission target on phone and high-DPI screens.
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25))
+    // Three r167 captures the full viewport again for refraction. Keep both
+    // passes at CSS resolution on phones without changing pointer coordinates.
+    const maxDpr = width <= 600 || window.matchMedia("(pointer: coarse)").matches ? 1 : 1.25
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr))
     flight.material.uniforms.uDpr.value = renderer.getPixelRatio()
     renderer.setSize(width, height, false)
     draw()
