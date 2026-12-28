@@ -11,6 +11,13 @@
   </head>
   <body data-motion="paused">
     <div class="flight-stars" aria-hidden="true"><span></span><span></span><span></span></div>
+    <button id="tide" type="button" aria-label="Ripple the water" disabled>
+      <picture>
+        <source media="(max-aspect-ratio: 4/5)" srcset="%BASE_URL%studies/current/still-780.webp" />
+        <img alt="" src="%BASE_URL%studies/current/still-1920.webp" fetchpriority="low" />
+      </picture>
+      <canvas aria-hidden="true"></canvas>
+    </button>
     <main class="entrance">
       <nav class="nav" aria-label="Landing page">
         <a class="brand" href="%BASE_URL%preview/" aria-label="First Light preview workspace"><span class="brand-sun" aria-hidden="true"></span> FIRST LIGHT</a>

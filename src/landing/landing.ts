@@ -73,3 +73,25 @@ window.addEventListener('pagehide', (event) => {
     controller?.dispose()
   }
 })
+
+// The still remains visible even if the optional interaction cannot start.
+const tide = document.querySelector<HTMLButtonElement>('#tide')!
+const tideLife = new AbortController()
+function armTide() {
+  if (!paint.getSnapshot() || document.hidden || destroyed) return
+  stopWaiting()
+  document.removeEventListener('visibilitychange', armTide)
+  void import('./feather').then(({ mountFeather }) => {
+    if (!destroyed) mountFeather(tide, tideLife.signal, () => reduced.matches || userPaused)
+  })
+}
+const stopWaiting = paint.subscribe(armTide)
+document.addEventListener('visibilitychange', armTide)
+armTide()
+window.addEventListener('pagehide', event => {
+  if (!event.persisted) {
+    stopWaiting()
+    document.removeEventListener('visibilitychange', armTide)
+    tideLife.abort()
+  }
+})
