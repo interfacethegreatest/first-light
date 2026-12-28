@@ -54,12 +54,31 @@ try {
   const study = 'studies/floating-orb'
   cpSync(join(root, study), join(preview, study), { recursive: true })
 
-  // Preserve the pinned banner, sample-data label and the live-site link.
-  // Add one way back to the landing without altering existing native fields.
-  const index = join(preview, 'index.html')
-  const html = readFileSync(index, 'utf8')
-  assert.ok(html.includes('View live site</a>'))
-  writeFileSync(index, html.replace('View live site</a>', 'View live site</a><a href="/landing/" style="color:#fff;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center">Cinematic landing</a>'))
+  // Keep the session and demo read-only. Describe the actual Vercel fixtures
+  // without changing the separate Pages build or the backend branch.
+  function replaceOnce(path, before, after) {
+    const original = readFileSync(path, 'utf8')
+    assert.equal(original.split(before).length, 2, 'Review the integration in ' + path)
+    writeFileSync(path, original.replace(before, after))
+  }
+  replaceOnce(join(preview, 'src/components/account/AccountResearchControls.tsx'),
+    'Preview only. Refresh reloads the signed-out sample session. Your work stays in this browser.',
+    'Sign-in unavailable. Sample session only. Your work stays in this browser.')
+  replaceOnce(join(preview, 'src/components/backend/BackendDemo.tsx'),
+    'Preview only. Show the API response saved at build time from a test MongoDB with three fictional names.',
+    'Preview only. Load three fictional names from a sample response.')
+
+  const link = (href, label) =>
+    `<a href="${href}" style="color:#fff;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center">${label}</a>`
+  const entrance = link('/landing/', 'Cinematic landing')
+  replaceOnce(join(preview, 'index.html'), 'View live site</a>',
+    'Browser workspace</a>' + link('#workspace', 'Account &amp; backend') +
+    link('#floating-crystal', 'Salvator Mundi Orb') + entrance)
+
+  // Surface the combined workspace on Vercel without redirecting local drafts.
+  replaceOnce(resolve(root, 'dist/index.html'), '<div id="root">',
+    '<nav aria-label="First Light workspaces" style="position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;background:#182326;padding:0 5%;font:600 13px/1.4 system-ui,sans-serif">' +
+    link('/preview/#workspace', 'Account &amp; backend preview') + entrance + '</nav><div id="root">')
 
   run('npm', ['ci', '--no-audit', '--no-fund'], preview)
   run('npm', ['run', 'build'], preview)

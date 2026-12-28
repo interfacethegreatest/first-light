@@ -4,6 +4,10 @@
 
 First Light is an experimental workspace for turning research into real web applications. Begin with a cinematic entrance, then collect sources, connect evidence to ideas and track implementation decisions.
 
+[Open the account and backend preview](https://first-light-nu.vercel.app/preview/#workspace) · [Salvator Mundi Orb in the same workspace](https://first-light-nu.vercel.app/preview/#floating-crystal)
+
+**Refresh account** checks a signed-out sample session. **Test backend** loads three fictional names. Sign-in is unavailable until a provider is connected. Your research stays in this browser.
+
 ## Research update · Water and glass
 
 Tap the floating crystal to bend starlight. Pause the motion to try a ripple on still glass.
