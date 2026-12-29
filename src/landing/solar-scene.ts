@@ -366,7 +366,8 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     invalidate()
   }
   function place() {
-    ring.rotation.set(.39 + Math.sin(time * .16) * .12, -.61 + Math.sin(time * .21) * .23, -.39 + time * .065)
+    // Start on the poster diagonal with the lower-left bevel toward the viewer.
+    ring.rotation.set(-.51 + Math.sin(time * .16) * .12, .56 + Math.sin(time * .21) * .23, 2.45 + time * .065)
     ring.quaternion.premultiply(ringOffset)
     sun.rotation.set(0, time * .12, 0)
     sun.quaternion.premultiply(sunOffset)
