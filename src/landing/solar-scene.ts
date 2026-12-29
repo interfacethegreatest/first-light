@@ -52,32 +52,41 @@ void main(){
   gl_FragColor=vec4(amber,1.);
   #include <colorspace_fragment>
 }`
-// Integrate the narrow reflection profile over a pixel so a moving highlight
-// keeps its energy even when the peak falls between samples.
-const bandLighting = `
-varying float vBevel;
-varying vec3 vBandPosition;
-float filteredGlint(float d, float power) {
-  float width = max(fwidth(d), .001);
-  vec2 ends = d + vec2(-.5, .5) * width;
-  vec2 area = sign(ends) * (1. - pow(max(1. - abs(ends), vec2(0.)), vec2(power + 1.)));
-  return (area.y - area.x) / (width * (power + 1.));
-}
-vec3 bandLight(vec3 N, vec3 V, vec3 p, float bevel) {
-  float fresnel=pow(max(0.,1.-abs(dot(N,V))),3.5);
+const edgeVertex = `
+attribute float shoulder;
+varying float bevel;
+varying vec3 n;
+varying vec3 v;
+varying vec3 p;
+void main() {
+  bevel=shoulder;
+  p=position;
+  vec4 mv=modelViewMatrix*vec4(position,1.);
+  n=normalize(normalMatrix*normal);
+  v=normalize(-mv.xyz);
+  gl_Position=projectionMatrix*mv;
+}`
+const edgeFragment = `
+varying float bevel;
+varying vec3 n;
+varying vec3 v;
+varying vec3 p;
+void main(){
+  float fresnel=pow(1.-abs(dot(normalize(n),normalize(v))),3.5);
   float streak=pow(.5+.5*sin(atan(p.y,p.x)*3.+p.z*17.),5.);
   float highlight=(.26+.74*streak)*fresnel;
-  vec3 R=reflect(-V,N);
-  float windowLight=filteredGlint(R.y+.32*R.x-.24,18.);
+  vec3 N=normalize(n);
+  vec3 R=reflect(-normalize(v),N);
+  float windowLight=pow(max(0.,1.-abs(R.y+.32*R.x-.24)),18.);
   float gleam=pow(max(0.,dot(R,normalize(vec3(-.7,.5,.55)))),9.);
-  float line=filteredGlint(R.x-.26*R.y+.15,42.);
+  float line=pow(max(0.,1.-abs(R.x-.26*R.y+.15)),42.);
   vec3 amber=vec3(1.,.49,.17);
   vec3 glint=mix(amber,vec3(.46,.72,1.),smoothstep(.55,.99,R.z));
-  float stripe=filteredGlint(R.y-.6*R.x+.32+.12*sin(R.z*10.),20.);
+  float stripe=pow(max(0.,1.-abs(R.y-.6*R.x+.32+.12*sin(R.z*10.))),20.);
   vec3 light=amber*(highlight*.77+bevel*(.18+.36*streak)+.025);
   light+=glint*(.46*windowLight+.31*line+.55*gleam+.29*stripe)*(.48+bevel);
   light+=vec3(1.,.82,.56)*bevel*bevel*(.19+.8*windowLight+.56*gleam);
-  return light;
+  gl_FragColor=vec4(light,1.);
 }`
 
 function coronaTexture() {
@@ -256,25 +265,16 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     envMapIntensity: .8, clearcoat: .35, clearcoatRoughness: .02,
     iridescence: .08, iridescenceIOR: 1.42,
   })
-  // Shade the rim on the glass itself. A second, enlarged shell can alternate
-  // between visible and occluded along the inner edge as the band turns.
-  glass.onBeforeCompile = shader => {
-    shader.vertexShader = `
-      attribute float shoulder;
-      varying float vBevel;
-      varying vec3 vBandPosition;
-    ` + shader.vertexShader.replace('#include <begin_vertex>', `
-      #include <begin_vertex>
-      vBevel = shoulder;
-      vBandPosition = position;
-    `)
-    shader.fragmentShader = bandLighting + shader.fragmentShader.replace('#include <colorspace_fragment>', `
-      #include <colorspace_fragment>
-      gl_FragColor.rgb += bandLight(normal, normalize(vViewPosition), vBandPosition, vBevel);
-    `)
-  }
   const glassMesh = new THREE.Mesh(ringGeometry, glass)
   ring.add(glassMesh)
+  const rim = new THREE.ShaderMaterial({
+    vertexShader: edgeVertex, fragmentShader: edgeFragment,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    side: THREE.FrontSide, toneMapped: false,
+  })
+  const rimMesh = new THREE.Mesh(ringGeometry, rim)
+  rimMesh.scale.setScalar(1.002)
+  ring.add(rimMesh)
   scene.add(ring)
 
   let paused = initialPaused
@@ -472,6 +472,7 @@ export function createSolarScene(canvas: HTMLCanvasElement, stage: HTMLElement, 
     haloTexture.dispose()
     ringGeometry.dispose()
     glass.dispose()
+    rim.dispose()
     flight.geometry.dispose()
     flight.material.dispose()
     starfield.dispose()
