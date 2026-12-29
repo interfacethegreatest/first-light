@@ -2,7 +2,7 @@
 // cinematic landing. No API server or database is started by this build.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -38,6 +38,9 @@ try {
   run('git', ['apply', resolve(root, 'scripts/pages-preview.patch')], preview)
   run('git', ['apply', resolve(root, 'scripts/pages-sun.patch')], preview)
   cpSync(resolve(root, 'scripts/sun-badge.glb'), join(preview, 'public/media/sun/sun-badge.glb'))
+
+  // Share the form treatment with the main workspace only on Vercel.
+  appendFileSync(join(preview, 'src/App.css'), '\n' + readFileSync(join(root, 'src/styles/workspace-frost.css'), 'utf8'))
 
   // The preview has its own pinned app and Vite root. Share only the new
   // card and the existing study modules it imports, preserving account logic.

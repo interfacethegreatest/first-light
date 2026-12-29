@@ -1,3 +1,5 @@
+@import './styles/workspace-frost.css';
+
 :root {
   color-scheme:dark;
   font-family:Inter,"Segoe UI",Arial,sans-serif;
